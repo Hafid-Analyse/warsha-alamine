@@ -559,6 +559,52 @@ main{padding-bottom:calc(120px + var(--safe-b))}
 .del-confirm span{flex:1;font-size:14px;font-weight:700;color:#C50337}
 .del-confirm [data-yes]{background:#C50337;color:#fff;border-color:#C50337}
 .del-confirm [data-no]{background:transparent;color:inherit;border-color:color-mix(in srgb,currentColor 25%,transparent)}
+
+/* التقويم */
+.head-title.tap{cursor:pointer}
+.cal-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:46px 0 12px}
+.ctag{font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 11px;white-space:nowrap}
+[data-theme="dark"] .ctag.y{color:#F2B705}
+.ctag.g{background:color-mix(in srgb,#17996A 15%,transparent);color:#17996A}.ctag.y{background:color-mix(in srgb,#F2B705 25%,transparent);color:#8a6500}.ctag.r{background:color-mix(in srgb,#C50337 12%,transparent);color:#C50337}
+.cal-top h3{margin:0;font-size:20px}
+.cal-nav{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--card-2);color:inherit}
+.cal-nav svg{width:20px;height:20px}
+.cal-nav:disabled{opacity:.3}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal-wd{text-align:center;font-size:11.5px;font-weight:700;color:var(--muted);padding-bottom:4px}
+.cal-d{position:relative;aspect-ratio:1/1;max-height:54px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:15px;border:1.5px solid transparent;background:var(--card-2);color:var(--ink);padding:0;font-family:inherit}
+.cal-d.saved{background:#17996A;color:#fff}
+.cal-d.closed{background:#F2B705;color:#2a2000}
+.cal-d.off{background:color-mix(in srgb,#C50337 14%,transparent);color:#C50337}
+.cal-d.missing{background:transparent;border:1.5px dashed color-mix(in srgb,var(--muted) 70%,transparent);color:var(--muted)}
+.cal-d.missing::after{content:'';position:absolute;top:5px;inset-inline-end:5px;width:7px;height:7px;border-radius:50%;background:#C50337}
+.cal-d.future,.cal-d.before{background:transparent;color:color-mix(in srgb,var(--muted) 60%,transparent);font-weight:500}
+.cal-d.today{background:transparent;border:1.5px dashed #C50337;color:#C50337}
+.cal-d.is-today{box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.cal-d.sel{outline:2.5px solid var(--ink);outline-offset:2px}
+.cal-d.empty{visibility:hidden}
+.cal-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 4px;font-size:12.5px;color:var(--muted)}
+.cal-legend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-inline-end:5px}
+.cal-count{font-size:13px;color:var(--muted);margin-bottom:6px}
+.cal-rep{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.cal-rep-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.cal-rep-h b{font-size:17px}
+.rep-sec{margin-bottom:12px}
+.rep-sec h4{margin:0 0 6px;font-size:14px;color:var(--muted);font-weight:700}
+.rep-names{display:flex;flex-wrap:wrap;gap:6px}
+.rep-names span{border-radius:999px;padding:4px 11px;font-size:14px;background:color-mix(in srgb,#17996A 13%,transparent);color:var(--ink)}
+.rep-names span.ab{background:color-mix(in srgb,#C50337 12%,transparent)}
+.rep-names span small{color:#17996A;font-weight:700;margin-inline-start:4px;display:inline}
+.rep-rows div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.rep-rows div:last-child{border-bottom:0}
+.rep-rows div.tot{font-weight:800;border-top:1.5px solid var(--ink);border-bottom:0}
+.rep-note{border-radius:var(--r-md);padding:12px 14px;background:color-mix(in srgb,#F2B705 18%,transparent);font-size:15px;margin-bottom:10px}
+.cl-picks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.cl-picks button{border-radius:999px;padding:6px 13px;font-size:14px;border:1px solid var(--line);background:var(--card-2);color:inherit;font-family:inherit}
+.cl-picks button.on{background:#F2B705;border-color:#F2B705;color:#2a2000}
+.dash-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.head-cal{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;background:rgba(255,255,255,.1);color:var(--on-head,#fff);border:1px solid rgba(255,255,255,.4);font-family:inherit}
+.head-cal svg{width:17px;height:17px}
 </style>
 </head>
 <body>
@@ -592,6 +638,7 @@ const IC = {
   swap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>',
   money:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/></svg>',
   check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><circle cx="8.5" cy="14.5" r=".6" fill="currentColor"/><circle cx="12" cy="14.5" r=".6" fill="currentColor"/><circle cx="15.5" cy="14.5" r=".6" fill="currentColor"/></svg>',
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>',
   right:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
   left:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>',
@@ -609,19 +656,20 @@ const LS = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 };
 const S = { user:null, pin:'', boot:null, tab:'day', mode:'sup', day:null, date:null, dirty:false, month:null, monthData:null, printMonth:null, slips:null, dashMonth:null };
-let C = { days:{}, months:{}, slips:{}, dash:{} };
+let C = { days:{}, months:{}, slips:{}, dash:{}, cal:{} };
 { const a = LS.get('wa_auth'); if (a) { S.user = a.user; S.pin = a.pin; } }
 { const b = LS.get('wa_boot'); if (b && S.user && b.user && b.user.id === S.user.id) S.boot = b; }
-{ const c = LS.get('wa_cache'); if (c && S.boot) C = Object.assign(C, c); }
+{ const c = LS.get('wa_cache'); if (c && S.boot) C = Object.assign(C, c); if (!C.cal) C.cal = {}; }
 if (S.user && S.user.role === 'مدير') S.mode = LS.get('wa_mode', 'dash');
 
 let cacheTimer = null;
 function persistCache(){ clearTimeout(cacheTimer); cacheTimer = setTimeout(() => {
   const days = {}; Object.keys(C.days).sort().slice(-6).forEach(k => days[k] = C.days[k]);
-  LS.set('wa_cache', { days, months:C.months, slips:C.slips, dash:C.dash });
+  const cal = {}; Object.keys(C.cal||{}).sort().slice(-3).forEach(k => cal[k] = C.cal[k]);
+  LS.set('wa_cache', { days, months:C.months, slips:C.slips, dash:C.dash, cal });
 }, 400); }
 function saveBoot(b){ S.boot = b; LS.set('wa_boot', b); document.title = 'ورشة ' + b.settings.workshopName; localStorage.setItem('wa_name', b.settings.workshopName); }
-function markStale(){ Object.values(C.months).forEach(m => m._stale = true); Object.values(C.dash).forEach(m => m._stale = true); C.slips = {}; persistCache(); }
+function markStale(){ Object.values(C.months).forEach(m => m._stale = true); Object.values(C.dash).forEach(m => m._stale = true); Object.values(C.cal||{}).forEach(m => m._stale = true); C.slips = {}; persistCache(); }
 
 /* ═══════════ أدوات ═══════════ */
 const $ = (sel, root=document) => root.querySelector(sel);
@@ -752,6 +800,7 @@ async function prefetchAll(){
   try {
     const om = S.boot.openMonth, cm = S.boot.today.slice(0,7);
     if (isMgr()) { const r = await rawApi('dashboard', { month: S.dashMonth || cm }); if (r.ok) { C.dash[r.data.month] = r.data; } }
+    if (!C.cal[cm] || C.cal[cm]._stale) { const r = await rawApi('calendar', { month: cm }); if (r.ok) C.cal[cm] = r.data; }
     if (!C.months[om] || C.months[om]._stale) { const r = await rawApi('monthSummary', { month: om }); if (r.ok) C.months[om] = r.data; }
     const closed = S.boot.months.find(m => m.status === 'مغلق');
     if (closed && !C.slips[closed.month]) { const r = await rawApi('getPayslips', { month: closed.month }); if (r.ok) C.slips[closed.month] = r.data; }
@@ -1047,8 +1096,10 @@ function monthProgress(){
 
 function dayHead(){
   head({ title: dateLong(S.date), sub: 'تقرير اليوم · ' + dObj(S.date).getUTCFullYear(), ring: monthProgress(),
-    extra:`<div class="daynav"><button class="icon-btn" id="d-prev" aria-label="اليوم السابق">${IC.right}</button><button class="icon-btn" id="d-next" aria-label="اليوم التالي">${IC.left}</button></div>` });
+    extra:`<div class="daynav"><button class="icon-btn" id="d-prev" aria-label="اليوم السابق">${IC.right}</button><button class="icon-btn" id="d-cal" aria-label="التقويم">${IC.cal}</button><button class="icon-btn" id="d-next" aria-label="اليوم التالي">${IC.left}</button></div>` });
   $('#d-prev').onclick = () => moveDay(-1);
+  $('#d-cal').onclick = () => openCalendar(S.date.slice(0,7), S.date);
+  const ht = $('#head .head-title'); ht.classList.add('tap'); ht.onclick = () => openCalendar(S.date.slice(0,7), S.date);
   $('#d-next').onclick = () => moveDay(1);
 }
 
@@ -1119,7 +1170,7 @@ function drawDay(){
   else if (!D.canEdit && D.reason && !D.isOffDay) top += `<div class="notice warn">${esc(D.reason)}</div>`;
   if (!D.blockedBy && pend.length && pend[0] < D.date) top += `<div class="notice warn"><span>أيام بلا تقرير: ${pend.length}</span><button class="btn-small red" id="go-pend">افتح ${dateShort(pend[0])}</button></div>`;
   if (D.dayStatus === 'محفوظ') top += `<div class="notice ok">التقرير محفوظ${D.savedBy?' بواسطة '+esc(D.savedBy):''}.${D.canEdit?' يمكنك تعديله ثم الحفظ من جديد.':''}</div>`;
-  if (D.dayStatus === 'مغلقة') top += `<div class="notice info">سُجّل هذا اليوم: الورشة مغلقة، يومًا بلا أجر لجميع العمال.${D.canEdit?' لتغييره املأ التقرير واحفظه.':''}</div>`;
+  if (D.dayStatus === 'مغلقة') top += `<div class="notice info"><span>سُجّل هذا اليوم: الورشة مغلقة، يومًا بلا أجر لجميع العمال.${D.dayNote?'<br><b>السبب: '+esc(D.dayNote)+'</b>':''}${D.canEdit?' لتغييره املأ التقرير واحفظه.':''}</span></div>`;
   if (D.isOffDay) { main.innerHTML = top; return; }
 
   const presentN = D.workers.filter(w=>w.status!=='غائب').length;
@@ -1257,12 +1308,26 @@ function saveDay(){
 
 async function closeDayFlow(){
   const hasData = S.day.dayStatus === 'محفوظ';
-  const ok = await confirmBox('الورشة مغلقة اليوم؟', `يُسجَّل ${dateLong(S.date)} يوم إغلاق: <b>بلا أجر لجميع العمال</b>، ويُخصم يوم من أصحاب الأجر الشهري.${hasData?'<br>سيُحذف تقرير هذا اليوم المحفوظ.':''}`, 'نعم، الورشة مغلقة', true);
-  if (!ok) return;
+  const note = await new Promise(resolve => {
+    const picks = ['عيد الفطر','عيد الأضحى','انقطاع الكهرباء','عطلة'];
+    openSheet(`<h3>الورشة مغلقة اليوم؟</h3><div class="sub">يُسجَّل ${dateLong(S.date)} يوم إغلاق: <b>بلا أجر لجميع العمال</b>، ويُخصم يوم من أصحاب الأجر الشهري.${hasData?'<br>سيُحذف تقرير هذا اليوم المحفوظ.':''}</div>
+      <div class="field"><label for="cl-note">السبب (اختياري)</label>
+        <div class="cl-picks">${picks.map(x=>`<button type="button" data-r="${x}">${x}</button>`).join('')}</div>
+        <input id="cl-note" maxlength="200" placeholder="أو اكتب السبب هنا"></div>
+      <div class="actions"><button class="btn-danger" id="c-ok">نعم، الورشة مغلقة</button><button class="btn-ghost" id="c-no">رجوع</button></div>`, sh => {
+        const inp = $('#cl-note', sh);
+        sh.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
+          sh.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('on', x === b)); inp.value = b.dataset.r; });
+        inp.oninput = () => sh.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('on', x.dataset.r === inp.value.trim()));
+        $('#c-ok',sh).onclick = () => { const v = inp.value.trim(); closeSheet(); resolve(v); };
+        $('#c-no',sh).onclick = () => { closeSheet(); resolve(null); };
+      });
+  });
+  if (note === null) return;
   const date = S.date;
-  const d = clone(S.day); d.dayStatus = 'مغلقة'; d.workers = d.workers.map(w => Object.assign(w, { status:'حاضر', absHours:0, otHours:0, pieceItems:[] }));
+  const d = clone(S.day); d.dayStatus = 'مغلقة'; d.dayNote = note; d.savedBy = S.user.name; d.local = true; d.workers = d.workers.map(w => Object.assign(w, { status:'حاضر', absHours:0, otHours:0, pieceItems:[] }));
   C.days[date] = d; persistCache();
-  enqueue('closeWorkshopDay', { date }, 'إغلاق الورشة ' + dateShort(date));
+  enqueue('closeWorkshopDay', { date, note }, 'إغلاق الورشة ' + dateShort(date));
   toast('سُجّل يوم الإغلاق');
   localDayDone(date, 'مغلقة', false);
 }
@@ -1601,6 +1666,135 @@ async function workerDetail(id){
   });
 }
 
+/* ═══════════ التقويم وتقرير اليوم الخفيف ═══════════ */
+// كل شيء يُرسم من بيانات الشهر المحفوظة في الهاتف؛ الخادم يُسأل في الخلفية فقط للتحديث
+const WD_SHORT = ['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+const CAL = { month:null, sel:null, sh:null };
+
+function calStatusMap(month){
+  const base = C.cal[month], map = {}, b = S.boot, t = b.today, start = b.settings.startDate;
+  if (base) base.days.forEach(([d, st, note, by]) => map[d] = { st, note, by });
+  else {
+    for (let d = month + '-01'; d.slice(0,7) === month; d = addDays(d,1)) {
+      let st = isOff(d) ? 'off' : d < start ? 'before' : d > t ? 'future' : b.pendingDays.includes(d) ? (d === t ? 'today' : 'missing') : (d === t ? 'today' : 'saved');
+      map[d] = { st, note:'', by:'' };
+    }
+  }
+  // ما حُفظ في هذا الهاتف ولم يصل الخادم بعد
+  Object.keys(C.days).forEach(d => {
+    const x = C.days[d]; if (d.slice(0,7) !== month || !x.local) return;
+    if (x.dayStatus === 'محفوظ') map[d] = { st:'saved', note:'', by:x.savedBy||'' };
+    else if (x.dayStatus === 'مغلقة') map[d] = { st:'closed', note:x.dayNote||'', by:x.savedBy||'' };
+  });
+  return map;
+}
+
+function calDayData(month, date){
+  const x = C.days[date], base = C.cal[month];
+  const tName = id => (base && base.typeNames[id]) || ((S.boot.types.find(t => t.id === id) || {}).name) || id;
+  const order = id => { const i = S.boot.workers.findIndex(w => w.id === id); return i < 0 ? 999 : i; };
+  let rows = [], pieces = {};
+  if (x && x.dayStatus === 'محفوظ' && (x.local || !base)) {
+    x.workers.forEach(w => {
+      rows.push({ id:w.id, name:w.name, st: w.status === 'غائب' ? 0 : (w.status === 'بالقطع' ? 2 : 1), abs:+w.absHours||0, ot:+w.otHours||0 });
+      (w.pieceItems||[]).forEach(p => pieces[p.typeId] = (pieces[p.typeId]||0) + (+p.qty||0));
+    });
+  } else if (base) {
+    base.att.forEach(a => { if (a[0] === date) rows.push({ id:a[1], name: base.names[a[1]] || a[1], st:a[2], abs:a[3], ot:a[4] }); });
+    base.cells.forEach(c => { if (c[0] === date) pieces[c[2]] = (pieces[c[2]]||0) + c[3]; });
+  } else return null;
+  rows.sort((a,b) => order(a.id) - order(b.id) || a.name.localeCompare(b.name, 'ar'));
+  const types = Object.keys(pieces).filter(k => pieces[k]).map(k => ({ name:tName(k), qty:pieces[k] })).sort((a,b) => b.qty - a.qty);
+  return { rows, types };
+}
+
+function openCalendar(month, sel){
+  const b = S.boot;
+  CAL.month = month || b.today.slice(0,7);
+  CAL.sel = sel || (CAL.month === b.today.slice(0,7) ? b.today : null);
+  CAL.sh = openSheet(`<div id="cal-box"></div>`);
+  drawCalendar(); loadCalendar(CAL.month);
+}
+
+async function loadCalendar(month){
+  const r = await rawApi('calendar', { month });
+  if (!r.ok) return;
+  C.cal[month] = r.data; persistCache();
+  if (CAL.sh && document.body.contains(CAL.sh) && CAL.month === month) drawCalendar();
+}
+
+function drawCalendar(){
+  const box = CAL.sh && $('#cal-box', CAL.sh); if (!box) return;
+  const b = S.boot, month = CAL.month, map = calStatusMap(month);
+  const minM = b.settings.startDate.slice(0,7), maxM = b.today.slice(0,7);
+  const first = (offDayIdx() + 1) % 7;                       // الأسبوع يبدأ بعد يوم العطلة، فتكون العطلة آخر عمود
+  const lead = (dObj(month + '-01').getUTCDay() - first + 7) % 7;
+  let cells = '';
+  for (let i = 0; i < 7; i++) cells += `<div class="cal-wd">${WD_SHORT[(first + i) % 7]}</div>`;
+  for (let i = 0; i < lead; i++) cells += `<div class="cal-d empty"></div>`;
+  const cnt = { saved:0, closed:0, missing:0 };
+  for (let d = month + '-01'; d.slice(0,7) === month; d = addDays(d,1)) {
+    const m = map[d] || { st:'future' };
+    if (cnt[m.st] !== undefined) cnt[m.st]++;
+    cells += `<button class="cal-d ${m.st}${d === b.today ? ' is-today' : ''}${d === CAL.sel ? ' sel' : ''}" data-d="${d}"><span class="num">${+d.slice(8)}</span></button>`;
+  }
+  const lg = (c, t, extra='') => `<span><i style="background:${c};${extra}"></i>${t}</span>`;
+  box.innerHTML = `<div class="cal-top">
+      <button class="cal-nav" id="cal-prev" aria-label="الشهر السابق" ${month <= minM ? 'disabled' : ''}>${IC.right}</button>
+      <h3>${monthName(month)}</h3>
+      <button class="cal-nav" id="cal-next" aria-label="الشهر التالي" ${month >= maxM ? 'disabled' : ''}>${IC.left}</button></div>
+    <div class="cal-count">بتقرير <b class="num">${cnt.saved}</b> · الورشة مغلقة <b class="num">${cnt.closed}</b>${cnt.missing ? ` · <b style="color:#C50337">بلا تقرير <span class="num">${cnt.missing}</span></b>` : ''}</div>
+    <div class="cal-grid">${cells}</div>
+    <div class="cal-legend">${lg('#17996A','فيه تقرير')}${lg('color-mix(in srgb,#C50337 22%,transparent)','عطلة '+esc(b.settings.offDay))}${lg('#F2B705','الورشة لم تعمل')}${lg('transparent','بلا تقرير','border:1.5px dashed var(--muted)')}</div>
+    <div class="cal-rep" id="cal-rep">${CAL.sel ? dayReportHtml(CAL.sel, map[CAL.sel]) : '<div class="empty">اضغط على يوم لترى تقريره.</div>'}</div>
+    <button class="btn-ghost" id="cal-close" style="margin-top:14px">إغلاق</button>`;
+  $('#cal-prev', box).onclick = () => { CAL.month = addMonths(month, -1); CAL.sel = null; drawCalendar(); loadCalendar(CAL.month); };
+  $('#cal-next', box).onclick = () => { CAL.month = addMonths(month, 1); CAL.sel = CAL.month === b.today.slice(0,7) ? b.today : null; drawCalendar(); loadCalendar(CAL.month); };
+  $('#cal-close', box).onclick = closeSheet;
+  box.querySelectorAll('[data-d]').forEach(el => el.onclick = () => {
+    CAL.sel = el.dataset.d;
+    box.querySelectorAll('.cal-d.sel').forEach(x => x.classList.remove('sel')); el.classList.add('sel');
+    $('#cal-rep', box).innerHTML = dayReportHtml(CAL.sel, map[CAL.sel]); bindDayReport(box);
+  });
+  bindDayReport(box);
+}
+
+function dayReportHtml(date, m){
+  m = m || { st:'future' };
+  const tag = { saved:'<span class="ctag g">فيه تقرير</span>', closed:'<span class="ctag y">الورشة لم تعمل</span>', off:'<span class="ctag r">عطلة أسبوعية</span>',
+    missing:'<span class="ctag r">بلا تقرير</span>', today:'<span class="ctag r">لم يُحفظ بعد</span>' }[m.st] || '';
+  let h = `<div class="cal-rep-h"><b>${dateLong(date)}</b>${tag}</div>`;
+  const openBtn = label => `<button class="btn-main" data-open="${date}">${label}</button>`;
+  if (m.st === 'off') return h + `<div class="empty">يوم ${esc(S.boot.settings.offDay)} عطلة أسبوعية، لا يُطلب فيه تقرير.</div>`;
+  if (m.st === 'future') return h + `<div class="empty">هذا اليوم لم يأتِ بعد.</div>`;
+  if (m.st === 'before') return h + `<div class="empty">هذا اليوم قبل تاريخ بداية التسجيل.</div>`;
+  if (m.st === 'closed') return h + `<div class="rep-note">${m.note ? 'السبب: <b>' + esc(m.note) + '</b>' : 'لم يُكتب سبب.'}</div>
+      <div class="empty" style="padding:4px 0 10px">يوم بلا أجر لجميع العمال.${m.by ? ' سجّله ' + esc(m.by) + '.' : ''}</div>${openBtn('فتح هذا اليوم')}`;
+  if (m.st === 'missing' || m.st === 'today') return h + `<div class="empty" style="padding:4px 0 12px">لم يُدخل تقرير هذا اليوم بعد.</div>${openBtn('إدخال تقرير هذا اليوم')}`;
+  const D = calDayData(date.slice(0,7), date);
+  if (!D) return h + `<div class="empty">جارٍ تحميل التقرير…</div>`;
+  const pres = D.rows.filter(r => r.st !== 0), abs = D.rows.filter(r => r.st === 0);
+  const hrs = D.rows.filter(r => r.abs || r.ot);
+  const totQ = D.types.reduce((a, t) => a + t.qty, 0);
+  h += `<div class="rep-sec"><h4>الحاضرون (<span class="num">${pres.length}</span>)</h4><div class="rep-names">${pres.map(r => `<span>${esc(r.name)}${r.st === 2 ? '<small>بالقطع فقط</small>' : ''}</span>`).join('') || '<div class="empty" style="padding:0">لا أحد</div>'}</div></div>`;
+  h += `<div class="rep-sec"><h4>الغائبون (<span class="num">${abs.length}</span>)</h4><div class="rep-names">${abs.map(r => `<span class="ab">${esc(r.name)}</span>`).join('') || '<div class="empty" style="padding:0">لا أحد</div>'}</div></div>`;
+  if (hrs.length) h += `<div class="rep-sec"><h4>الساعات</h4><div class="rep-rows">${hrs.map(r => `<div><span>${esc(r.name)}</span><span>${r.abs ? `غياب <b class="num">${r.abs}</b> سا` : ''}${r.abs && r.ot ? ' · ' : ''}${r.ot ? `إضافية <b class="num">${r.ot}</b> سا` : ''}</span></div>`).join('')}</div></div>`;
+  h += `<div class="rep-sec"><h4>القطع المنتجة</h4>${D.types.length ? `<div class="rep-rows">${D.types.map(t => `<div><span>${esc(t.name)}</span><b class="num">${money(t.qty)}</b></div>`).join('')}${D.types.length > 1 ? `<div class="tot"><span>المجموع</span><span class="num">${money(totQ)}</span></div>` : ''}</div>` : '<div class="empty" style="padding:0">لا قطع في هذا اليوم.</div>'}</div>`;
+  if (m.by) h += `<div class="cal-count">سجّله ${esc(m.by)}</div>`;
+  return h + openBtn('فتح التقرير');
+}
+
+function bindDayReport(root){
+  root.querySelectorAll('[data-open]').forEach(btn => btn.onclick = () => {
+    const d = btn.dataset.open;
+    if (S.tab === 'day' && S.dirty && d !== S.date && !confirm('لم تحفظ تقرير اليوم. هل تريد المغادرة؟')) return;
+    closeSheet(true);
+    S.date = d; S.dirty = false;
+    if (S.mode === 'dash') { S.mode = 'sup'; LS.set('wa_mode', S.mode); renderShell(); }
+    goTab('day');
+  });
+}
+
 /* ═══════════ لوحة المدير ═══════════ */
 // الفلاتر تُطبَّق في الهاتف مباشرة على بيانات الشهر المحمّلة: لا رجوع للخادم عند الضغط
 const DF = { type:null, worker:null, unit:'value' };
@@ -1610,7 +1804,8 @@ async function renderDash(silent){
   if (!S.dashMonth) S.dashMonth = cm;
   const month = S.dashMonth;
   if (!silent) {
-    head({ title:'التقارير', sub: monthName(month), extra: monthSel(S.boot.months, month, 'dash-sel') });
+    head({ title:'التقارير', sub: monthName(month), extra: `<div class="dash-tools">${monthSel(S.boot.months, month, 'dash-sel')}<button class="head-cal" id="dash-cal">${IC.cal}<span>التقويم</span></button></div>` });
+    $('#dash-cal').onclick = () => openCalendar(month);
     $('#dash-sel').onchange = e => { S.dashMonth = e.target.value; DF.type = null; DF.worker = null; renderDash(); };
     if (C.dash[month]) drawDash(C.dash[month]); else $('#main').innerHTML = `<div class="kpis">${'<div class="kpi k-ink" style="height:96px;opacity:.4"></div>'.repeat(4)}</div>`;
   }
