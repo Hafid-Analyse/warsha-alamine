@@ -554,6 +554,11 @@ main{padding-bottom:calc(120px + var(--safe-b))}
 .pd-toggle.on .pd-sw{background:var(--green)}
 .pd-toggle.on .pd-sw::after{right:19px}
 .pd-toggle[disabled]{cursor:default}
+.list-item:has(.del-confirm){flex-wrap:wrap}
+.del-confirm{flex-basis:100%;display:flex;align-items:center;gap:8px;padding-top:10px;margin-top:8px;border-top:1px dashed color-mix(in srgb,#C50337 30%,transparent)}
+.del-confirm span{flex:1;font-size:14px;font-weight:700;color:#C50337}
+.del-confirm [data-yes]{background:#C50337;color:#fff;border-color:#C50337}
+.del-confirm [data-no]{background:transparent;color:inherit;border-color:color-mix(in srgb,currentColor 25%,transparent)}
 </style>
 </head>
 <body>
@@ -1580,10 +1585,19 @@ async function workerDetail(id){
     <button class="btn-ghost" id="wd-close">إغلاق</button>`);
   $('#wd-close',sh).onclick = closeSheet;
   if ($('#wd-mov',sh)) $('#wd-mov',sh).onclick = () => { closeSheet(); openMovement(X.worker); };
+  // الحذف على مرحلتين داخل السطر نفسه: الضغطة الأولى تطلب التأكيد، والثانية تحذف
   sh.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-    b.closest('.list-item').remove();
-    enqueue('deleteMovement', { id:b.dataset.del }, 'حذف حركة · ' + X.worker.name);
-    markStale(); toast('حُذفت الحركة');
+    const item = b.closest('.list-item'), id = b.dataset.del;
+    const box = document.createElement('div');
+    box.className = 'del-confirm';
+    box.innerHTML = `<span>حذف هذه الحركة؟</span><button class="btn-small red" data-yes>نعم، احذف</button><button class="btn-small" data-no>إلغاء</button>`;
+    b.replaceWith(box);
+    box.querySelector('[data-no]').onclick = () => box.replaceWith(b);
+    box.querySelector('[data-yes]').onclick = () => {
+      item.remove();
+      enqueue('deleteMovement', { id }, 'حذف حركة · ' + X.worker.name);
+      markStale(); toast('حُذفت الحركة');
+    };
   });
 }
 
