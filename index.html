@@ -546,6 +546,14 @@ main{padding-bottom:calc(120px + var(--safe-b))}
   .grip-zone{display:none}
 }
 @media (prefers-reduced-motion:reduce){.sheet,.sheet-bg{animation:none!important}}
+
+.pd-toggle{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--r-md);background:var(--card-2);color:var(--muted);font-size:14px;font-weight:600;text-align:start;transition:background .2s,color .2s}
+.pd-toggle .pd-sw{position:relative;width:38px;height:22px;border-radius:999px;background:var(--line);flex:none;transition:background .2s}
+.pd-toggle .pd-sw::after{content:"";position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:right .2s}
+.pd-toggle.on{background:var(--green-l);color:var(--green-ink)}
+.pd-toggle.on .pd-sw{background:var(--green)}
+.pd-toggle.on .pd-sw::after{right:19px}
+.pd-toggle[disabled]{cursor:default}
 </style>
 </head>
 <body>
@@ -1109,7 +1117,7 @@ function drawDay(){
   if (D.dayStatus === 'مغلقة') top += `<div class="notice info">سُجّل هذا اليوم: الورشة مغلقة، يومًا بلا أجر لجميع العمال.${D.canEdit?' لتغييره املأ التقرير واحفظه.':''}</div>`;
   if (D.isOffDay) { main.innerHTML = top; return; }
 
-  const presentN = D.workers.filter(w=>w.status==='حاضر').length;
+  const presentN = D.workers.filter(w=>w.status!=='غائب').length;
   const cards = D.workers.length ? `<div class="cards">${D.workers.map((w,i)=>workerCard(w,i,D.canEdit)).join('')}</div>`
     : `<div class="panel empty">لا يوجد عمال نشطون في هذا اليوم.<br><br><button class="btn-small" id="go-workers">أضف عاملًا</button></div>`;
   const editBar = D.canEdit ? `<div class="actions day-actions">
@@ -1127,6 +1135,8 @@ function drawDay(){
 
 function workerCard(w, i, edit){
   const absent = w.status === 'غائب';
+  const pieceDay = w.status === 'بالقطع';
+  const canPieceDay = w.pieces && w.wageType !== 'بدون';
   const pcsCount = w.pieceItems.reduce((a,p)=>a+(+p.qty||0),0);
   const pcsTypes = w.pieceItems.filter(p=>p.qty>0).length;
   const hasHours = w.wageType !== 'بدون';
@@ -1145,7 +1155,8 @@ function workerCard(w, i, edit){
       <button class="status ${absent?'off':''}" data-i="${i}" ${edit?'':'disabled'} aria-pressed="${!absent}" aria-label="${esc(w.name)}: ${absent?'غائب':'حاضر'}">${absent?IC.x:IC.check}</button>
     </div>
     <div class="wgrid">
-      ${absent ? `<div class="abs-note">غائب اليوم</div>` : (hasHours ? stepbox('absHours','ساعات الغياب', w.absHours) + stepbox('otHours','ساعات إضافية', w.otHours) : '')}
+      ${!absent && canPieceDay ? `<button class="pd-toggle ${pieceDay?'on':''}" data-pd="${i}" ${edit?'':'disabled'} aria-pressed="${pieceDay}"><span class="pd-sw"></span><span>يوم بالقطع فقط${pieceDay?' · لا يُحسب أجر اليوم':''}</span></button>` : ''}
+      ${absent ? `<div class="abs-note">غائب اليوم</div>` : (hasHours && !pieceDay ? stepbox('absHours','ساعات الغياب', w.absHours) + stepbox('otHours','ساعات إضافية', w.otHours) : '')}
       ${absent ? '' : pcsTile}${movTile}${movLine}
     </div>
   </div>`;
@@ -1157,6 +1168,12 @@ function bindCards(root){
     w.status = w.status === 'غائب' ? 'حاضر' : 'غائب';
     if (w.status === 'غائب') { w.absHours = 0; w.otHours = 0; }
     S.dirty = true; redrawCard(+b.dataset.i);
+  });
+  root.querySelectorAll('[data-pd]').forEach(b => b.onclick = () => {
+    const w = S.day.workers[+b.dataset.pd];
+    w.status = w.status === 'بالقطع' ? 'حاضر' : 'بالقطع';
+    if (w.status === 'بالقطع') { w.absHours = 0; w.otHours = 0; }
+    S.dirty = true; redrawCard(+b.dataset.pd);
   });
   root.querySelectorAll('.step[data-f]').forEach(b => b.onclick = () => {
     const w = S.day.workers[+b.dataset.i], f = b.dataset.f;
@@ -1171,7 +1188,7 @@ function redrawCard(i){
   const el = $(`.wcard[data-i="${i}"]`); if (!el) return;
   const tmp = document.createElement('div'); tmp.innerHTML = workerCard(S.day.workers[i], i, S.day.canEdit);
   const n = tmp.firstElementChild; el.replaceWith(n); bindCards(n);
-  const tag = $('#present-tag'); if (tag) tag.textContent = `${S.day.workers.filter(w=>w.status==='حاضر').length} حاضر من ${S.day.workers.length}`;
+  const tag = $('#present-tag'); if (tag) tag.textContent = `${S.day.workers.filter(w=>w.status!=='غائب').length} حاضر من ${S.day.workers.length}`;
 }
 
 function openPieces(i){
@@ -1532,6 +1549,7 @@ function breakdown(x){
   if (x.absentDays) h += kv('أيام الغياب', `<span class="num">${x.absentDays}</span>`);
   if (x.absHours) h += kv('ساعات الغياب', `<span class="num">${x.absHours}</span>`);
   if (x.closedDays) h += kv('أيام إغلاق الورشة', `<span class="num">${x.closedDays}</span>`);
+  if (x.pieceDays) h += kv('أيام بالقطع فقط', `<span class="num">${x.pieceDays}</span>`);
   if (x.wageType !== 'بدون') h += kv('الأساسي المستحق', dz(x.baseDue));
   if (x.absDeduction) h += kv('خصم ساعات الغياب', dzm(x.absDeduction), 'minus');
   if (x.wageType !== 'بدون') h += kv(`الساعات الإضافية (${x.otHours} سا)`, dz(x.otValue));
@@ -1550,7 +1568,7 @@ async function workerDetail(id){
   if (!r.ok) return toast(r.error, true);
   const X = r.data, closed = S.monthData && S.monthData.status === 'مغلق';
   const days = X.days.map(d => `<div class="list-item"><div class="grow"><b>${dateShort(d.date)}</b> <small style="display:inline">${weekday(d.date)}</small>
-      <small>${d.status==='غائب'?'<span style="color:var(--brick)">غائب</span>':esc(d.status)}${d.absHours?` · غياب ${d.absHours} سا`:''}${d.otHours?` · إضافية ${d.otHours} سا`:''}${d.pieces.length?' · '+d.pieces.map(p=>`${esc(p.name)} ${p.qty}`).join('، '):''}</small></div></div>`).join('');
+      <small>${d.status==='غائب'?'<span style="color:var(--brick)">غائب</span>':(d.status==='بالقطع'?'<span style="color:var(--green)">بالقطع فقط</span>':esc(d.status))}${d.absHours?` · غياب ${d.absHours} سا`:''}${d.otHours?` · إضافية ${d.otHours} سا`:''}${d.pieces.length?' · '+d.pieces.map(p=>`${esc(p.name)} ${p.qty}`).join('، '):''}</small></div></div>`).join('');
   const movs = X.movements.map(m => `<div class="list-item"><div class="grow"><b>${m.type} ${dz(m.amount)}</b><small>${dateShort(m.date)}${m.note?' · '+esc(m.note):''}${m.over?' · <span style="color:var(--brick)">تجاوز الرصيد</span>':''}</small></div>
       ${!closed?`<button class="btn-small red" data-del="${esc(m.id)}">حذف</button>`:''}</div>`).join('');
   const sh = openSheet(`<h3>${esc(X.worker.name)}</h3><div class="sub">${monthName(X.month)} · ${wageDesc(X.worker)}</div>
@@ -1824,7 +1842,7 @@ function slipHtml(x, P){
     </div>
     <h4>الحضور</h4><table>
       ${row('أيام العمل', x.workDays)}${row('أيام الغياب', x.absentDays)}
-      ${x.absHours?row('ساعات الغياب', x.absHours):''}${x.closedDays?row('أيام إغلاق الورشة', x.closedDays):''}
+      ${x.absHours?row('ساعات الغياب', x.absHours):''}${x.closedDays?row('أيام إغلاق الورشة', x.closedDays):''}${x.pieceDays?row('أيام بالقطع فقط (بلا أجر يوم)', x.pieceDays):''}
     </table>`;
   if (x.wageType !== 'بدون') h += `<h4>الأجر الأساسي والساعات</h4><table>
       ${row('الأجر الأساسي المستحق', dz(x.baseDue))}
