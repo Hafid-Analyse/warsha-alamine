@@ -605,6 +605,12 @@ main{padding-bottom:calc(120px + var(--safe-b))}
 .dash-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .head-cal{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;background:rgba(255,255,255,.1);color:var(--on-head,#fff);border:1px solid rgba(255,255,255,.4);font-family:inherit}
 .head-cal svg{width:17px;height:17px}
+
+.notice.draft{background:color-mix(in srgb,#F2B705 16%,transparent);color:inherit;border:1px solid color-mix(in srgb,#F2B705 55%,transparent)}
+.lock-user{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.lock-user .av{width:52px;height:52px;font-size:22px}
+.lock-user b{display:block;font-size:19px}.lock-user span{font-size:13px;color:var(--muted)}
+.btn-link{display:block;margin:14px auto 0;background:none;border:0;color:var(--muted);font-size:14px;text-decoration:underline;font-family:inherit}
 </style>
 </head>
 <body>
@@ -657,7 +663,7 @@ const LS = {
 };
 const S = { user:null, pin:'', boot:null, tab:'day', mode:'sup', day:null, date:null, dirty:false, month:null, monthData:null, printMonth:null, slips:null, dashMonth:null };
 let C = { days:{}, months:{}, slips:{}, dash:{}, cal:{} };
-{ const a = LS.get('wa_auth'); if (a) { S.user = a.user; S.pin = a.pin; } }
+{ const a = LS.get('wa_auth'); if (a) { S.user = a.user; if (a.pin) LS.set('wa_auth', { user:a.user }); } }   // الرمز لا يُحفظ في الهاتف
 { const b = LS.get('wa_boot'); if (b && S.user && b.user && b.user.id === S.user.id) S.boot = b; }
 { const c = LS.get('wa_cache'); if (c && S.boot) C = Object.assign(C, c); if (!C.cal) C.cal = {}; }
 if (S.user && S.user.role === 'مدير') S.mode = LS.get('wa_mode', 'dash');
@@ -711,7 +717,7 @@ async function rawApi(action, data={}, opId=null){
     const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
       body: JSON.stringify({ action, userId:S.user?.id, pin:S.pin, data, opId }) });
     const j = await res.json();
-    if (j.auth === false) { logout(); }
+    if (j.auth === false && action !== 'login') { localStorage.removeItem('wa_pinh'); lockApp('الرمز السري تغيّر، اكتبه من جديد'); }
     return j;
   } catch(e) {
     return { ok:false, netError:true, error:'تعذّر الاتصال بالخادم. تحقق من الإنترنت.' };
@@ -732,7 +738,7 @@ function enqueue(action, data, label){
   persistQ(); syncBadge(); runQueue();
 }
 async function runQueue(){
-  if (Q.running || !S.user) return;
+  if (Q.running || !S.user || !S.pin) return;
   Q.running = true; syncBadge();
   while (Q.items.length) {
     const op = Q.items[0];
@@ -842,7 +848,9 @@ applyTheme();
 /* ═══════════ النوافذ ═══════════ */
 const isDesk = () => matchMedia('(min-width:900px)').matches;
 function openSheet(html, onMount){
-  closeSheet(true);
+  const old = $('#sheet'); if (old) old.remove();
+  const st = { wa:1, sheet:1, tab:S.tab, mode:S.mode };
+  if (history.state && history.state.sheet) history.replaceState(st, ''); else history.pushState(st, '');
   const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet';
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grip-zone"><div class="grip"></div></div>
     <button class="sheet-x" aria-label="إغلاق">${IC.x}</button>${html}</div>`;
@@ -855,8 +863,10 @@ function openSheet(html, onMount){
   return sh;
 }
 /** إغلاق بحركة نازلة سريعة (instant: بلا حركة، عند فتح نافذة مكان أخرى) */
-function closeSheet(instant){
+function closeSheet(instant, fromPop){
   const bg = $('#sheet'); if (!bg) return;
+  // نحوّل خطوة النافذة إلى خطوة الشاشة نفسها (بلا history.back حتى لا تتسابق الأحداث)
+  if (!fromPop && history.state && history.state.sheet) history.replaceState({ wa:1, tab:S.tab, mode:S.mode, dup:1 }, '');
   bg.id = 'sheet-closing';
   if (instant) { bg.remove(); return; }
   const sh = $('.sheet', bg);
@@ -896,6 +906,23 @@ function bindDrag(bg, sh){
   });
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+let exitArmed = 0;
+window.addEventListener('popstate', e => {
+  const st = e.state || {};
+  if (!S.pin || !$('nav.tabs')) return;                       // شاشة الدخول: سلوك المتصفح العادي
+  if ($('#sheet')) { closeSheet(false, true); if (st.guard) history.pushState({ wa:1, tab:S.tab, mode:S.mode }, ''); return; }
+  if (st.guard) {
+    if (S.tab !== homeTab()) { history.pushState({ wa:1, tab:homeTab(), mode:S.mode }, ''); S.dirty = false; goTab(homeTab(), true); return; }
+    if (Date.now() - exitArmed < 2200) { history.back(); return; }
+    exitArmed = Date.now(); toast('اضغط مرة أخرى للخروج');
+    history.pushState({ wa:1, tab:S.tab, mode:S.mode }, '');
+    return;
+  }
+  if (!st.wa) return;
+  if (st.mode && st.mode !== S.mode) { S.mode = st.mode; LS.set('wa_mode', S.mode); renderShell(); S.dirty = false; goTab(st.tab, true); return; }
+  if (st.tab === S.tab) { if (st.dup) history.back(); return; }   // خطوة مكررة بعد إغلاق نافذة: نتخطاها
+  S.dirty = false; goTab(st.tab, true);
+});
 function confirmBox(title, text, okLabel, danger=false){
   return new Promise(resolve => {
     openSheet(`<h3>${esc(title)}</h3><div class="sub">${text}</div>
@@ -908,6 +935,66 @@ function confirmBox(title, text, okLabel, danger=false){
 }
 
 /* ═══════════ الدخول ═══════════ */
+/** بصمة الرمز (لا الرمز نفسه) ليُفتح التطبيق فورًا وحتى بلا إنترنت */
+async function pinHash(uid, pin){
+  try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('wa|' + uid + '|' + pin));
+    return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2,'0')).join(''); } catch(e){ return ''; }
+}
+async function savePinHash(uid, pin){ const h = await pinHash(uid, pin); if (h) localStorage.setItem('wa_pinh', h); }
+
+/** شاشة القفل: الاسم محفوظ، والرمز يُطلب عند كل فتح جديد للتطبيق */
+function renderLock(msg){
+  const u = S.user;
+  $('#app').innerHTML = `<div class="login">
+    <header class="head"><div class="head-top" style="justify-content:flex-end;min-height:42px"><span data-install-slot>${installBtnHtml()}</span></div>
+      <span class="star">${RINGS_SVG}</span><div class="brand">ورشة ${esc(localStorage.getItem('wa_name')||'الأمين')}</div><span class="brand-sub">متابعة العمال والأجور</span>${WAVES}</header>
+    <main><div class="panel" id="login-panel">
+      <div class="lock-user">${avatar(u.name, u.id)}<div><b>${esc(u.name)}</b><span>${esc(u.role||'')}</span></div></div>
+      ${msg ? `<div class="notice warn">${esc(msg)}</div>` : ''}
+      <div class="field"><label for="pin">الرمز السري</label><input id="pin" class="pin num" type="password" inputmode="numeric" autocomplete="current-password"></div>
+      <button class="btn-main" id="login-btn">دخول</button>
+      <button class="btn-link" id="not-me">لست ${esc(u.name)}؟ تغيير المستخدم</button>
+    </div></main></div>`;
+  bindInstall();
+  const inp = $('#pin'); setTimeout(() => inp.focus(), 50);
+  const go = async () => {
+    const pin = inp.value.trim();
+    if (!pin) return toast('اكتب الرمز السري', true);
+    const btn = $('#login-btn');
+    const saved = localStorage.getItem('wa_pinh');
+    if (saved && S.boot && saved === await pinHash(u.id, pin)) {          // فتح فوري من الهاتف، والتحقق من الخادم في الخلفية
+      S.pin = pin; S.date = S.boot.nextDay; startApp();
+      const r = await rawApi('bootstrap'); if (r.ok && !Q.items.length) saveBoot(r.data);
+      return;
+    }
+    S.pin = pin;
+    const res = await api('login', {}, btn);
+    if (!res.ok) { S.pin = ''; if (res.netError && !saved) return toast('أول دخول بعد التحديث يحتاج إلى الإنترنت', true); return toast(res.error, true); }
+    S.user = res.data.user; LS.set('wa_auth', { user:S.user }); savePinHash(S.user.id, pin);
+    saveBoot(res.data.boot);
+    if (!S.mode || (S.mode === 'dash' && !isMgr())) S.mode = isMgr() ? 'dash' : 'sup';
+    S.date = S.boot.nextDay; startApp();
+  };
+  $('#login-btn').onclick = go;
+  inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+  $('#not-me').onclick = async () => {
+    if (Q.items.length && !(await confirmBox('تغيير المستخدم؟', `هناك ${Q.items.length} عملية لم تُرسل بعد، وستُحذف إن غيّرت المستخدم.`, 'تغيير المستخدم', true))) return;
+    switchUser();
+  };
+}
+/** قفل التطبيق: يُنسى الرمز ويبقى الاسم وكل ما في الهاتف */
+function lockApp(msg){
+  closeSheet(true); S.pin = ''; S.dirty = false;
+  if (!S.user || !S.user.name) return renderLogin();
+  renderLock(msg);
+}
+/** تغيير المستخدم: يُمسح كل شيء ويُطلب الاسم من جديد */
+function switchUser(){
+  ['wa_auth','wa_boot','wa_cache','wa_mode','wa_pinh','wa_drafts'].forEach(k=>localStorage.removeItem(k));
+  Q.items = []; Q.failed = []; persistQ();
+  S.user=null; S.pin=''; S.boot=null; S.mode='sup'; C = { days:{}, months:{}, slips:{}, dash:{}, cal:{} }; renderLogin();
+}
+
 async function renderLogin(){
   $('#app').innerHTML = `<div class="login">
     <header class="head"><div class="head-top" style="justify-content:flex-end;min-height:42px"><span data-install-slot>${installBtnHtml()}</span></div>
@@ -934,7 +1021,7 @@ async function renderLogin(){
     const res = await api('login', {}, $('#login-btn'));
     if (!res.ok) { S.user = null; S.pin = ''; return toast(res.error, true); }
     S.user = res.data.user;
-    LS.set('wa_auth', { user:S.user, pin:S.pin });
+    LS.set('wa_auth', { user:S.user }); savePinHash(S.user.id, S.pin);
     saveBoot(res.data.boot);
     S.mode = isMgr() ? 'dash' : 'sup';
     S.date = S.boot.nextDay;
@@ -943,18 +1030,20 @@ async function renderLogin(){
   $('#login-btn').onclick = go;
   $('#pin').onkeydown = e => { if (e.key === 'Enter') go(); };
 }
-function logout(){
-  ['wa_auth','wa_boot','wa_cache','wa_mode'].forEach(k=>localStorage.removeItem(k));
-  S.user=null; S.pin=''; S.boot=null; C = { days:{}, months:{}, slips:{}, dash:{} }; renderLogin();
-}
+function logout(){ lockApp(); }
 
 /* ═══════════ الهيكل ═══════════ */
 const SUP_TABS = [['day','اليوم'],['workers','العمال'],['pieces','القطع'],['month','الشهر'],['print','الطباعة']];
 const DASH_TABS = [['dash','التقارير'],['month','الشهر'],['print','الطباعة']];
 
+let histReady = false;
+const homeTab = () => S.mode === 'dash' ? 'dash' : 'day';
 function startApp(){
   renderShell();
-  goTab(S.mode === 'dash' ? 'dash' : 'day');
+  // حارس في أسفل السجل: الرجوع إليه يعني محاولة الخروج
+  if (!histReady) { history.replaceState({ wa:1, guard:1 }, ''); histReady = true; }
+  history.pushState({ wa:1, tab:homeTab(), mode:S.mode }, '');
+  goTab(homeTab(), true);
   runQueue();
   setTimeout(prefetchAll, 800);
 }
@@ -972,13 +1061,11 @@ function renderShell(){
   $('nav.tabs [data-menu]').onclick = openMenu;
   curveCur = null;
   document.querySelectorAll('nav.tabs button[data-tab]').forEach(b => b.onclick = () => {
-    if (S.tab === 'day' && S.dirty && b.dataset.tab !== 'day' && !confirm('لم تحفظ تقرير اليوم. هل تريد المغادرة؟')) return;
     if (b.dataset.tab !== 'day') S.dirty = false;
     goTab(b.dataset.tab);
   });
 }
 function switchMode(){
-  if (S.dirty && !confirm('لم تحفظ تقرير اليوم. هل تريد المغادرة؟')) return;
   S.dirty = false; S.mode = S.mode === 'dash' ? 'sup' : 'dash'; LS.set('wa_mode', S.mode);
   if (!S.date) S.date = S.boot.nextDay;
   renderShell(); goTab(S.mode === 'dash' ? 'dash' : 'day');
@@ -1028,7 +1115,8 @@ function moveInd(){
 }
 window.addEventListener('resize', () => { curveCur = null; moveInd(); });
 
-function goTab(tab){
+function goTab(tab, fromPop){
+  if (!fromPop && history.state && history.state.wa && (history.state.tab !== tab || history.state.mode !== S.mode)) history.pushState({ wa:1, tab, mode:S.mode }, '');
   S.tab = tab;
   document.querySelectorAll('nav.tabs button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   moveInd();
@@ -1075,11 +1163,11 @@ function openMenu(){
       bindInstall(sh);
       if ($('#m-mode',sh)) $('#m-mode',sh).onclick = () => { closeSheet(); switchMode(); };
       if ($('#m-sync',sh)) $('#m-sync',sh).onclick = openSyncSheet;
-      $('#m-refresh',sh).onclick = async (e) => { C = { days:{}, months:{}, slips:{}, dash:{} }; persistCache(); const r = await api('bootstrap', {}, e.currentTarget); if (r.ok) saveBoot(r.data); closeSheet(); goTab(S.tab); };
+      $('#m-refresh',sh).onclick = async (e) => { C = { days:{}, months:{}, slips:{}, dash:{}, cal:{} }; persistCache(); const r = await api('bootstrap', {}, e.currentTarget); if (r.ok) saveBoot(r.data); closeSheet(); goTab(S.tab); };
       $('#m-out',sh).onclick = async () => {
-        const msg = Q.items.length ? `هناك ${Q.items.length} عملية قيد الإرسال. إن خرجت الآن قد لا تُحفظ.` : 'ستحتاج إلى اختيار اسمك وكتابة الرمز السري عند الدخول مرة أخرى.';
+        const msg = 'سيبقى اسمك محفوظًا، وستكتب الرمز السري عند الدخول مرة أخرى.' + (Q.items.length ? ` العمليات التي لم تُرسل (${Q.items.length}) تبقى في الهاتف وتُرسل بعد دخولك.` : '');
         if (!(await confirmBox('تسجيل الخروج من التطبيق؟', msg, 'تسجيل الخروج', true))) return;
-        closeSheet(true); Q.items = []; Q.failed = []; persistQ(); logout();
+        logout();
       };
     });
 }
@@ -1135,8 +1223,9 @@ async function renderDay(){
   if (!S.date) S.date = S.boot.nextDay;
   dayHead();
   const date = S.date;
-  const cached = C.days[date];
-  if (cached) { S.day = clone(cached); S.dirty = false; drawDay(); }
+  const cached = C.days[date], draft = getDraft(date);
+  if (draft) { S.day = clone(draft); S.dirty = true; drawDay(); }
+  else if (cached) { S.day = clone(cached); S.dirty = false; drawDay(); }
   else if (date === S.boot.nextDay || localAccess(date).ok) { S.day = buildLocalDay(date); S.dirty = false; drawDay(); }
   else $('#main').innerHTML = skeleton();
   if (Q.items.length) return;      // سيُحدَّث بعد انتهاء الطابور
@@ -1145,7 +1234,10 @@ async function renderDay(){
   if (!r.ok) { if (!S.day || S.day.date !== date) $('#main').innerHTML = `<div class="notice warn">${esc(r.error)}</div>`; return; }
   saveBoot(r.data.boot);
   C.days[date] = r.data.day; persistCache();
-  if (S.dirty) return;
+  const dr = getDraft(date);
+  if (dr && !r.data.day.canEdit) { dropDraft(date); S.dirty = false; }          // لم يعد اليوم قابلًا للتعديل (شهر مغلق مثلًا)
+  else if (dr) { S.day = mergeDraft(dr, r.data.day); S.dirty = true; saveDraft(); dayHead(); drawDay(); return; }
+  else if (S.dirty) return;
   S.day = clone(r.data.day);
   dayHead(); drawDay();
 }
@@ -1153,7 +1245,6 @@ async function renderDay(){
 function skeleton(){ return `<div class="cards">${'<div class="wcard" style="height:170px;opacity:.55"></div>'.repeat(3)}</div>`; }
 
 function moveDay(n){
-  if (S.dirty && !confirm('لم تحفظ تقرير اليوم. هل تريد المغادرة؟')) return;
   let d = addDays(S.date, n), g = 0;
   while (isOff(d) && g++ < 7) d = addDays(d, n);
   if (d > S.boot.today) return toast('لا يمكن فتح يوم لم يأتِ بعد');
@@ -1179,7 +1270,7 @@ function drawDay(){
   const editBar = D.canEdit ? `<div class="actions day-actions">
       <button class="btn-main" id="save-day" ${D.workers.length?'':'disabled'}>${D.dayStatus==='محفوظ'?'حفظ التعديلات':'حفظ تقرير اليوم'}</button>
       <button class="btn-ghost" id="close-day">الورشة مغلقة اليوم</button></div>` : '';
-  main.innerHTML = top + `<div class="section-h"><h2>العمال</h2><span class="tag gold" id="present-tag">${presentN} حاضر من ${D.workers.length}</span></div>` + cards + editBar;
+  main.innerHTML = top + `<div id="draft-bar"></div><div class="section-h"><h2>العمال</h2><span class="tag gold" id="present-tag">${presentN} حاضر من ${D.workers.length}</span></div>` + cards + editBar;
 
   if ($('#go-block')) $('#go-block').onclick = () => { S.date = D.blockedBy; renderDay(); };
   if ($('#go-pend')) $('#go-pend').onclick = () => { S.date = pend[0]; renderDay(); };
@@ -1187,6 +1278,7 @@ function drawDay(){
   if ($('#save-day')) $('#save-day').onclick = saveDay;
   if ($('#close-day')) $('#close-day').onclick = closeDayFlow;
   bindCards(main);
+  draftBar();
 }
 
 function workerCard(w, i, edit){
@@ -1223,19 +1315,19 @@ function bindCards(root){
     const w = S.day.workers[+b.dataset.i];
     w.status = w.status === 'غائب' ? 'حاضر' : 'غائب';
     if (w.status === 'غائب') { w.absHours = 0; w.otHours = 0; }
-    S.dirty = true; redrawCard(+b.dataset.i);
+    markDirty(); redrawCard(+b.dataset.i);
   });
   root.querySelectorAll('[data-pd]').forEach(b => b.onclick = () => {
     const w = S.day.workers[+b.dataset.pd];
     w.status = w.status === 'بالقطع' ? 'حاضر' : 'بالقطع';
     if (w.status === 'بالقطع') { w.absHours = 0; w.otHours = 0; }
-    S.dirty = true; redrawCard(+b.dataset.pd);
+    markDirty(); redrawCard(+b.dataset.pd);
   });
   root.querySelectorAll('.step[data-f]').forEach(b => b.onclick = () => {
     const w = S.day.workers[+b.dataset.i], f = b.dataset.f;
     const v = Math.max(0, (+w[f]||0) + (+b.dataset.d));
     if (f === 'absHours' && w.hours && v >= w.hours) return toast('غياب يوم كامل؟ اضغط الدائرة لتسجيله غائبًا', true);
-    w[f] = v; S.dirty = true; redrawCard(+b.dataset.i);
+    w[f] = v; markDirty(); redrawCard(+b.dataset.i);
   });
   root.querySelectorAll('[data-pcs]').forEach(b => b.onclick = () => openPieces(+b.dataset.pcs));
   root.querySelectorAll('[data-mov]').forEach(b => b.onclick = () => openMovement(S.day.workers[+b.dataset.mov]));
@@ -1273,13 +1365,40 @@ function openPieces(i){
       if ($('#p-ok',sh)) $('#p-ok',sh).onclick = () => {
         const items = [];
         sh.querySelectorAll('[data-q]').forEach(inp => { const q = Math.max(0, parseInt(inp.value)||0); if (q) items.push({ typeId: inp.dataset.q, qty:q }); });
-        w.pieceItems = items; S.dirty = true; closeSheet(); redrawCard(i);
+        w.pieceItems = items; markDirty(); closeSheet(); redrawCard(i);
       };
       total();
     });
 }
 
 /** بعد الحفظ المحلي: نحدّث الأيام الناقصة وننتقل فورًا */
+/* المسودة: ما يُكتب في تقرير اليوم يُحفظ في الهاتف مع كل لمسة حتى يُضغط "حفظ" */
+const drafts = () => LS.get('wa_drafts', {});
+function saveDraft(){
+  if (!S.day || !S.day.canEdit) return;
+  const d = drafts(); d[S.day.date] = { day: clone(S.day), at: Date.now() }; LS.set('wa_drafts', d);
+}
+function dropDraft(date){ const d = drafts(); if (d[date]) { delete d[date]; LS.set('wa_drafts', d); } }
+function getDraft(date){ const x = drafts()[date]; return x ? x.day : null; }
+function markDirty(){ S.dirty = true; saveDraft(); draftBar(); }
+function draftBar(){
+  const el = $('#draft-bar'); if (!el) return;
+  el.innerHTML = S.dirty ? `<div class="notice draft"><span>تعديلات غير محفوظة، محفوظة مؤقتًا في الهاتف. لا تنسَ الضغط على <b>حفظ</b>.</span><button class="btn-small" id="draft-drop">تجاهلها</button></div>` : '';
+  const b = $('#draft-drop', el);
+  if (b) b.onclick = async () => {
+    if (!(await confirmBox('تجاهل التعديلات؟', 'يرجع التقرير كما كان آخر مرة حُفظ.', 'تجاهل التعديلات', true))) return;
+    const date = S.day.date; dropDraft(date); S.dirty = false;
+    S.day = C.days[date] ? clone(C.days[date]) : buildLocalDay(date); drawDay();
+  };
+}
+/** يدمج المسودة مع نسخة الخادم: تُحفظ مدخلات المسودة، ويُضاف أي عامل جديد ظهر بعدها */
+function mergeDraft(draft, fresh){
+  const out = clone(fresh);
+  out.workers = fresh.workers.map(w => { const dw = draft.workers.find(x => x.id === w.id);
+    return dw ? Object.assign({}, w, { status:dw.status, absHours:dw.absHours, otHours:dw.otHours, pieceItems:dw.pieceItems }) : w; });
+  return out;
+}
+
 function localDayDone(date, status, stay){
   const b = S.boot;
   b.pendingDays = b.pendingDays.filter(x => x !== date);
@@ -1289,7 +1408,9 @@ function localDayDone(date, status, stay){
   const next = stay ? date : (b.pendingDays.length ? b.pendingDays[0] : date);
   S.dirty = false;
   S.date = next;
-  S.day = C.days[next] ? clone(C.days[next]) : buildLocalDay(next);
+  const dn = getDraft(next);
+  S.day = dn ? clone(dn) : (C.days[next] ? clone(C.days[next]) : buildLocalDay(next));
+  if (dn) S.dirty = true;
   dayHead(); drawDay();
   window.scrollTo({ top:0, behavior:'smooth' });
 }
@@ -1300,7 +1421,7 @@ function saveDay(){
   const rows = D.workers.map(w => ({ workerId:w.id, status:w.status, absHours:w.absHours, otHours:w.otHours, pieceItems:w.pieceItems }));
   const stay = D.dayStatus === 'محفوظ';
   const saved = clone(D); saved.dayStatus = 'محفوظ'; saved.savedBy = S.user.name; saved.local = true;
-  C.days[D.date] = saved; persistCache();
+  C.days[D.date] = saved; persistCache(); dropDraft(D.date);
   enqueue('saveDay', { date:D.date, rows, stay }, 'تقرير ' + dateShort(D.date));
   toast('حُفظ تقرير ' + dateShort(D.date));
   localDayDone(D.date, 'محفوظ', stay);
@@ -1326,7 +1447,7 @@ async function closeDayFlow(){
   if (note === null) return;
   const date = S.date;
   const d = clone(S.day); d.dayStatus = 'مغلقة'; d.dayNote = note; d.savedBy = S.user.name; d.local = true; d.workers = d.workers.map(w => Object.assign(w, { status:'حاضر', absHours:0, otHours:0, pieceItems:[] }));
-  C.days[date] = d; persistCache();
+  C.days[date] = d; persistCache(); dropDraft(date);
   enqueue('closeWorkshopDay', { date, note }, 'إغلاق الورشة ' + dateShort(date));
   toast('سُجّل يوم الإغلاق');
   localDayDone(date, 'مغلقة', false);
@@ -1787,7 +1908,6 @@ function dayReportHtml(date, m){
 function bindDayReport(root){
   root.querySelectorAll('[data-open]').forEach(btn => btn.onclick = () => {
     const d = btn.dataset.open;
-    if (S.tab === 'day' && S.dirty && d !== S.date && !confirm('لم تحفظ تقرير اليوم. هل تريد المغادرة؟')) return;
     closeSheet(true);
     S.date = d; S.dirty = false;
     if (S.mode === 'dash') { S.mode = 'sup'; LS.set('wa_mode', S.mode); renderShell(); }
@@ -2076,9 +2196,8 @@ function doPrint(list){
 }
 
 /* ═══════════ البداية ═══════════ */
-window.addEventListener('beforeunload', e => { if (S.dirty || Q.items.length) { e.preventDefault(); e.returnValue = ''; } });
-if (S.user && S.pin && S.boot) { S.date = S.boot.nextDay; startApp(); (async () => { const r = await rawApi('bootstrap'); if (r.ok && !Q.items.length) { saveBoot(r.data); } })(); }
-else if (S.user && S.pin) { (async () => { const r = await api('bootstrap'); if (r.ok) { saveBoot(r.data); S.date = S.boot.nextDay; startApp(); } else renderLogin(); })(); }
+window.addEventListener('beforeunload', e => { if (Q.items.length && S.pin) { e.preventDefault(); e.returnValue = ''; } });
+if (S.user && S.user.name) renderLock();
 else renderLogin();
 
 </script>
