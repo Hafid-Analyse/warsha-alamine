@@ -633,6 +633,21 @@ main{padding-bottom:calc(120px + var(--safe-b))}
 .ptag{font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 11px;white-space:nowrap;background:color-mix(in srgb,#17996A 15%,transparent);color:#17996A}
 .ptag.some{background:color-mix(in srgb,#F2B705 22%,transparent);color:#8a6500}
 [data-theme="dark"] .ptag.some{color:#F2C230}
+
+.top-acts{display:flex;gap:10px;margin:0 0 14px;max-width:520px}
+.top-acts .btn-main{flex:1}
+.ro-btn{width:auto!important;flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding-inline:18px}
+.ro-btn svg{width:18px;height:18px}
+.ro-mini{display:inline-flex;align-items:center;gap:4px;margin-inline-start:auto;margin-inline-end:8px;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:600;font-family:inherit}
+.ro-mini svg{width:14px;height:14px}
+.ro-list{display:flex;flex-direction:column;gap:8px;max-width:620px}
+.ro-item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;user-select:none;-webkit-user-select:none}
+.ro-item b{display:block;font-size:16px}.ro-item small{color:var(--muted);font-size:12.5px}
+.ro-item.dragging{position:relative;z-index:5;border-color:#C50337;box-shadow:0 12px 28px rgba(197,3,55,.22);transform:scale(1.02)!important;background:var(--card)}
+.ro-h{touch-action:none;cursor:grab;width:46px;height:46px;display:grid;place-items:center;border-radius:12px;color:var(--muted);background:var(--card-2);flex:0 0 auto}
+.ro-h svg{width:22px;height:22px}
+.ro-item.dragging .ro-h{color:#C50337;cursor:grabbing}
+.ro-acts{max-width:620px;margin-top:16px}
 </style>
 </head>
 <body>
@@ -667,6 +682,7 @@ const IC = {
   money:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/></svg>',
   check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><circle cx="8.5" cy="14.5" r=".6" fill="currentColor"/><circle cx="12" cy="14.5" r=".6" fill="currentColor"/><circle cx="15.5" cy="14.5" r=".6" fill="currentColor"/></svg>',
+  grip:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>',
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>',
   right:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
   left:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>',
@@ -722,6 +738,22 @@ const avColor = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.c
 const avatar = (name, key) => `<span class="av" style="background:linear-gradient(160deg,${avColor(key||name)},${avColor(key||name)}cc)">${esc(String(name||'؟').trim().charAt(0))}</span>`;
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const clone = o => JSON.parse(JSON.stringify(o));
+/* الترتيب المخصص: يُحفظ في هذا الهاتف فقط */
+const ORD = {
+  get(k){ return (LS.get('wa_order', {})[k]) || []; },
+  set(k, ids){ const o = LS.get('wa_order', {}); if (ids && ids.length) o[k] = ids; else delete o[k]; LS.set('wa_order', o); }
+};
+/** يرتب القائمة حسب ترتيب المستخدم؛ الجديد يذهب إلى الآخر بترتيبه الأصلي */
+function ordered(list, kind, key='id'){
+  const ord = ORD.get(kind); if (!ord.length || !list) return (list || []).slice();
+  const pos = {}; ord.forEach((id, i) => pos[id] = i);
+  return list.map((x, i) => [x, i]).sort((a, b) => {
+    const pa = pos[a[0][key]], pb = pos[b[0][key]];
+    if (pa !== undefined && pb !== undefined) return pa - pb;
+    if (pa !== undefined) return -1; if (pb !== undefined) return 1;
+    return a[1] - b[1];
+  }).map(x => x[0]);
+}
 const monthClosed = m => !!(S.boot.months.find(x => x.month === m && x.status === 'مغلق'));
 const isActiveOn = (w, date) => { if (w.joinDate && w.joinDate > date) return false; if (w.leaveDate) return w.leaveDate >= date; return w.status !== 'متوقف'; };
 
@@ -1286,18 +1318,20 @@ function drawDay(){
   if (D.dayStatus === 'مغلقة') top += `<div class="notice info"><span>سُجّل هذا اليوم: الورشة مغلقة، يومًا بلا أجر لجميع العمال.${D.dayNote?'<br><b>السبب: '+esc(D.dayNote)+'</b>':''}${D.canEdit?' لتغييره املأ التقرير واحفظه.':''}</span></div>`;
   if (D.isOffDay) { main.innerHTML = top; return; }
 
+  D.workers = ordered(D.workers, 'workers');
   const presentN = D.workers.filter(w=>w.status!=='غائب').length;
   const cards = D.workers.length ? `<div class="cards">${D.workers.map((w,i)=>workerCard(w,i,D.canEdit)).join('')}</div>`
     : `<div class="panel empty">لا يوجد عمال نشطون في هذا اليوم.<br><br><button class="btn-small" id="go-workers">أضف عاملًا</button></div>`;
   const editBar = D.canEdit ? `<div class="actions day-actions">
       <button class="btn-main" id="save-day" ${D.workers.length?'':'disabled'}>${D.dayStatus==='محفوظ'?'حفظ التعديلات':'حفظ تقرير اليوم'}</button>
       <button class="btn-ghost" id="close-day">الورشة مغلقة اليوم</button></div>` : '';
-  main.innerHTML = top + `<div id="draft-bar"></div><div class="section-h"><h2>العمال</h2><span class="ptag ${presentN<D.workers.length?'some':''}" id="present-tag">${presentN} حاضر من ${D.workers.length}</span></div>` + cards + editBar;
+  main.innerHTML = top + `<div id="draft-bar"></div><div class="section-h"><h2>العمال</h2>${D.workers.length > 1 ? `<button class="ro-mini" id="ro-day" aria-label="ترتيب العمال">${IC.grip}ترتيب</button>` : ''}<span class="ptag ${presentN<D.workers.length?'some':''}" id="present-tag">${presentN} حاضر من ${D.workers.length}</span></div>` + cards + editBar;
 
   if ($('#go-block')) $('#go-block').onclick = () => { S.date = D.blockedBy; renderDay(); };
   if ($('#go-pend')) $('#go-pend').onclick = () => { S.date = pend[0]; renderDay(); };
   if ($('#go-workers')) $('#go-workers').onclick = () => goTab('workers');
   if ($('#save-day')) $('#save-day').onclick = saveDay;
+  if ($('#ro-day')) $('#ro-day').onclick = () => reorderWorkers(() => { dayHead(); drawDay(); });
   if ($('#close-day')) $('#close-day').onclick = closeDayFlow;
   bindCards(main);
 }
@@ -1376,7 +1410,7 @@ function redrawCard(i){
 function openPieces(i){
   const w = S.day.workers[i], edit = S.day.canEdit;
   const qty = {}; w.pieceItems.forEach(p => qty[p.typeId] = (qty[p.typeId]||0) + (+p.qty||0));
-  const active = S.boot.types.filter(t => t.active || qty[t.id]);
+  const active = ordered(S.boot.types, 'types').filter(t => t.active || qty[t.id]);
   if (!active.length) { toast('لا توجد أنواع قطع. أضفها من تبويب القطع.', true); return; }
   const recent = new Set([...(w.recentTypes||[]), ...Object.keys(qty)]);
   const first = [], rest = [];
@@ -1563,16 +1597,17 @@ function openMovement(w){
 
 /* ═══════════ العمال ═══════════ */
 function renderWorkers(){
-  const ws = S.boot.workers;
+  const ws = ordered(S.boot.workers, 'workers');
   const active = ws.filter(w => w.status !== 'متوقف'), stopped = ws.filter(w => w.status === 'متوقف');
   head({ title:'العمال', sub:`${active.length} نشط${stopped.length?` · ${stopped.length} متوقف`:''}` });
   const item = w => `<button class="card ${w.status==='متوقف'?'off':''}" data-w="${esc(w.id)}">${avatar(w.name, w.id)}
     <div class="grow"><b>${esc(w.name)}</b><small>${wageDesc(w)}${w.hours?` · ${w.hours} سا/يوم`:''}</small></div>
     ${w.wageType!=='بدون'?`<span class="amt"><span class="num">${money(w.wage)}</span> دج</span>`:`<span class="tag">قطع</span>`}</button>`;
-  $('#main').innerHTML = `<div class="actions" style="margin:0 0 14px;max-width:420px"><button class="btn-main" id="add-w">إضافة عامل</button></div>
+  $('#main').innerHTML = `<div class="top-acts"><button class="btn-main" id="add-w">إضافة عامل</button>${active.length > 1 ? `<button class="btn-ghost ro-btn" id="ro-w">${IC.grip}<span>ترتيب</span></button>` : ''}</div>
     ${active.length ? `<div class="wl">${active.map(item).join('')}</div>` : '<div class="panel empty">لا يوجد عمال بعد. أضف أول عامل.</div>'}
     ${stopped.length?`<div class="section-h"><h2>المتوقفون</h2></div><div class="wl">${stopped.map(item).join('')}</div>`:''}`;
   $('#add-w').onclick = () => workerForm(null);
+  if ($('#ro-w')) $('#ro-w').onclick = () => reorderWorkers(renderWorkers);
   $('#main').querySelectorAll('[data-w]').forEach(el => el.onclick = () => workerForm(ws.find(w => w.id === el.dataset.w)));
 }
 
@@ -1675,14 +1710,15 @@ async function deleteWorkerFlow(w){
 
 /* ═══════════ أنواع القطع ═══════════ */
 function renderPieces(){
-  const ts = S.boot.types;
+  const ts = ordered(S.boot.types, 'types');
   head({ title:'أنواع القطع', sub:`${ts.filter(t=>t.active).length} نوع نشط` });
-  $('#main').innerHTML = `<div class="actions" style="margin:0 0 12px;max-width:420px"><button class="btn-main" id="add-t">إضافة نوع</button></div>
+  $('#main').innerHTML = `<div class="top-acts"><button class="btn-main" id="add-t">إضافة نوع</button>${ts.length > 1 ? `<button class="btn-ghost ro-btn" id="ro-t">${IC.grip}<span>ترتيب</span></button>` : ''}</div>
     <div class="panel">${ts.length ? ts.map(t=>`<div class="list-item" data-t="${esc(t.id)}" role="button" tabindex="0">
       <div class="grow"><b>${esc(t.name)}</b></div>
       ${t.active?'':'<span class="tag red">موقوف</span>'}<span class="amount">${dz(t.price)}</span></div>`).join('') : '<div class="empty">لا توجد أنواع بعد. أضف أول نوع وسعره.</div>'}</div>
     <div class="notice info">تغيير السعر يُطبَّق على ما يُسجَّل بعده فقط. القطع المسجلة سابقًا تحتفظ بسعرها.</div>`;
   $('#add-t').onclick = () => typeForm(null);
+  if ($('#ro-t')) $('#ro-t').onclick = () => reorderMode('types', ordered(S.boot.types, 'types').map(t => ({ id:t.id, name:t.name, sub:dz(t.price) + (t.active ? '' : ' · موقوف') })), 'أنواع القطع', renderPieces);
   $('#main').querySelectorAll('[data-t]').forEach(el => el.onclick = () => typeForm(ts.find(t => t.id === el.dataset.t)));
 }
 function typeForm(t){
@@ -1727,7 +1763,7 @@ async function renderMonth(silent){
 }
 
 function drawMonth(M){
-  S.monthData = M;
+  S.monthData = M; M.rows = ordered(M.rows, 'workers', 'workerId');
   const main = $('#main'), closed = M.status === 'مغلق', T = M.totals;
   let html = closed ? `<div class="notice ok">الشهر مغلق${M.closedBy?' بواسطة '+esc(M.closedBy):''}${M.closedAt?' في '+esc(M.closedAt):''}. الأرقام مجمّدة.</div>`
                     : `<div class="notice info">الشهر مفتوح.${M.partial?' الأرقام محسوبة حتى اليوم.':''}${M.reopenedBy?` أُعيد فتحه بواسطة ${esc(M.reopenedBy)} في ${esc(M.reopenedAt)}.`:''}${M._stale||Q.items.length?' (تُحدَّث بعد إرسال العمليات)':''}</div>`;
@@ -1821,6 +1857,59 @@ async function workerDetail(id){
   });
 }
 
+/* ═══════════ الترتيب بالسحب ═══════════ */
+function reorderWorkers(back){
+  const ws = ordered(S.boot.workers, 'workers').filter(w => w.status !== 'متوقف');
+  reorderMode('workers', ws.map(w => ({ id:w.id, name:w.name, av:avatar(w.name, w.id), sub:wageDesc(w) })), 'العمال', back);
+}
+function reorderMode(kind, items, title, back){
+  head({ title:'ترتيب ' + title, sub:'اسحب من ⋮⋮ وضع كل بطاقة في مكانها' });
+  window.scrollTo(0, 0);
+  $('#main').innerHTML = `<div class="ro-list" id="ro">${items.map(x => `<div class="ro-item" data-id="${esc(x.id)}">${x.av || ''}
+      <div class="grow"><b>${esc(x.name)}</b>${x.sub ? `<small>${x.sub}</small>` : ''}</div>
+      <span class="ro-h" aria-label="اسحب لتغيير المكان">${IC.grip}</span></div>`).join('')}</div>
+    <div class="actions ro-acts"><button class="btn-main" id="ro-ok">حفظ الترتيب</button><button class="btn-ghost" id="ro-cancel">إلغاء</button></div>
+    <button class="btn-link" id="ro-reset">الرجوع إلى الترتيب الأصلي</button>`;
+  bindReorder($('#ro'));
+  $('#ro-ok').onclick = () => {
+    let ids = [...$('#ro').children].map(e => e.dataset.id);
+    if (kind === 'workers') ids = ids.concat(S.boot.workers.filter(w => !ids.includes(w.id)).map(w => w.id));
+    ORD.set(kind, ids); markStale(); toast('حُفظ الترتيب'); back();
+  };
+  $('#ro-cancel').onclick = back;
+  $('#ro-reset').onclick = () => { ORD.set(kind, []); toast('رجع الترتيب الأصلي'); back(); };
+}
+/** سحب بالإصبع أو الفأرة من المقبض، مع تمرير تلقائي وحركة ناعمة للبطاقات */
+function bindReorder(list){
+  let drag = null, lastY = 0, timer = null;
+  const place = y => {
+    // نقيس بمواضع التخطيط (offsetTop) لا بالمواضع المتحركة، حتى لا تربك الحركةُ الحساب
+    const sibs = [...list.children].filter(x => x !== drag);
+    const ry = y - list.getBoundingClientRect().top + list.offsetTop;
+    let before = null;
+    for (const el of sibs) { if (ry < el.offsetTop + el.offsetHeight / 2) { before = el; break; } }
+    if ((before && drag.nextElementSibling === before) || (!before && list.lastElementChild === drag)) return;
+    const first = new Map(sibs.map(el => [el, el.offsetTop]));
+    if (before) list.insertBefore(drag, before); else list.appendChild(drag);
+    sibs.forEach(el => { const d = first.get(el) - el.offsetTop; if (!d) return;
+      el.style.transition = 'none'; el.style.transform = `translateY(${d}px)`;
+      requestAnimationFrame(() => { el.style.transition = 'transform .18s ease'; el.style.transform = ''; }); });
+    if (navigator.vibrate) navigator.vibrate(8);
+  };
+  list.querySelectorAll('.ro-h').forEach(h => h.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    drag = h.closest('.ro-item'); drag.classList.add('dragging'); lastY = e.clientY;
+    // نستمع على النافذة: نقل البطاقة داخل الصفحة يُفقد العنصر التقاط الإصبع
+    const move = ev => { if (ev.cancelable) ev.preventDefault(); lastY = ev.clientY; place(lastY); };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      if (drag) drag.classList.remove('dragging'); drag = null; clearInterval(timer); };
+    window.addEventListener('pointermove', move, { passive:false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    clearInterval(timer);
+    timer = setInterval(() => { if (!drag) return; const H = window.innerHeight;
+      if (lastY < 100) { window.scrollBy(0, -14); place(lastY); } else if (lastY > H - 150) { window.scrollBy(0, 14); place(lastY); } }, 16);
+  }));
+}
+
 /* ═══════════ التقويم وتقرير اليوم الخفيف ═══════════ */
 // كل شيء يُرسم من بيانات الشهر المحفوظة في الهاتف؛ الخادم يُسأل في الخلفية فقط للتحديث
 const WD_SHORT = ['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
@@ -1847,7 +1936,7 @@ function calStatusMap(month){
 function calDayData(month, date){
   const x = C.days[date], base = C.cal[month];
   const tName = id => (base && base.typeNames[id]) || ((S.boot.types.find(t => t.id === id) || {}).name) || id;
-  const order = id => { const i = S.boot.workers.findIndex(w => w.id === id); return i < 0 ? 999 : i; };
+  const ow = ordered(S.boot.workers, 'workers'); const order = id => { const i = ow.findIndex(w => w.id === id); return i < 0 ? 999 : i; };
   let rows = [], pieces = {};
   if (x && x.dayStatus === 'محفوظ' && (x.local || !base)) {
     x.workers.forEach(w => {
@@ -2175,6 +2264,7 @@ async function renderPrint(){
   main.innerHTML = `<div class="panel" style="max-width:620px"><div class="field"><label for="pm">الشهر</label><select id="pm" class="month-sel" style="width:100%">${closedMonths.map(m=>`<option value="${m.month}" ${m.month===S.printMonth?'selected':''}>${monthName(m.month)}</option>`).join('')}</select></div>
     <button class="btn-main" id="print-all">طباعة كل الأوراق</button></div><div id="slips-list" style="max-width:620px"></div>`;
   const draw = data => {
+    data.slips = ordered(data.slips, 'workers', 'workerId');
     S.slips = data;
     $('#slips-list').innerHTML = `<div class="panel">${data.slips.map((x,i)=>`<div class="list-item"><div class="grow"><b>${esc(x.name)}</b><small>الصافي <span class="num">${money(x.net)}</span> دج</small></div><button class="btn-small" data-p="${i}">طباعة</button></div>`).join('') || '<div class="empty">لا توجد أوراق.</div>'}</div>`;
     $('#slips-list').querySelectorAll('[data-p]').forEach(b => b.onclick = () => doPrint([S.slips.slips[+b.dataset.p]]));
