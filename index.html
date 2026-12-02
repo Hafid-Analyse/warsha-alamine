@@ -1297,7 +1297,6 @@ function drawDay(){
   if ($('#save-day')) $('#save-day').onclick = saveDay;
   if ($('#close-day')) $('#close-day').onclick = closeDayFlow;
   bindCards(main);
-  draftBar();
 }
 
 function workerCard(w, i, edit){
@@ -1412,7 +1411,7 @@ function saveDraft(){
 }
 function dropDraft(date){ const d = drafts(); if (d[date]) { delete d[date]; LS.set('wa_drafts', d); } }
 function getDraft(date){ const x = drafts()[date]; return x ? x.day : null; }
-function markDirty(){ S.dirty = true; saveDraft(); draftBar(); }
+function markDirty(){ S.dirty = true; saveDraft(); }
 function draftBar(){
   const el = $('#draft-bar'); if (!el) return;
   el.innerHTML = S.dirty ? `<div class="notice draft"><span>تعديلات غير محفوظة، محفوظة مؤقتًا في الهاتف. لا تنسَ الضغط على <b>حفظ</b>.</span><button class="btn-small" id="draft-drop">تجاهلها</button></div>` : '';
