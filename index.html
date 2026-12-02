@@ -630,6 +630,9 @@ main{padding-bottom:calc(120px + var(--safe-b))}
 #mv-type button.on[data-t="منحة"]{border-color:#17996A;color:#17996A}
 #mv-type button.on[data-t="خصم"]{border-color:#C50337;color:#C50337}
 [data-theme="dark"] #mv-type button.on[data-t="دفعة"]{color:#F2C230}
+.ptag{font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 11px;white-space:nowrap;background:color-mix(in srgb,#17996A 15%,transparent);color:#17996A}
+.ptag.some{background:color-mix(in srgb,#F2B705 22%,transparent);color:#8a6500}
+[data-theme="dark"] .ptag.some{color:#F2C230}
 </style>
 </head>
 <body>
@@ -1289,7 +1292,7 @@ function drawDay(){
   const editBar = D.canEdit ? `<div class="actions day-actions">
       <button class="btn-main" id="save-day" ${D.workers.length?'':'disabled'}>${D.dayStatus==='محفوظ'?'حفظ التعديلات':'حفظ تقرير اليوم'}</button>
       <button class="btn-ghost" id="close-day">الورشة مغلقة اليوم</button></div>` : '';
-  main.innerHTML = top + `<div id="draft-bar"></div><div class="section-h"><h2>العمال</h2><span class="tag gold" id="present-tag">${presentN} حاضر من ${D.workers.length}</span></div>` + cards + editBar;
+  main.innerHTML = top + `<div id="draft-bar"></div><div class="section-h"><h2>العمال</h2><span class="ptag ${presentN<D.workers.length?'some':''}" id="present-tag">${presentN} حاضر من ${D.workers.length}</span></div>` + cards + editBar;
 
   if ($('#go-block')) $('#go-block').onclick = () => { S.date = D.blockedBy; renderDay(); };
   if ($('#go-pend')) $('#go-pend').onclick = () => { S.date = pend[0]; renderDay(); };
@@ -1367,7 +1370,7 @@ function redrawCard(i){
   const el = $(`.wcard[data-i="${i}"]`); if (!el) return;
   const tmp = document.createElement('div'); tmp.innerHTML = workerCard(S.day.workers[i], i, S.day.canEdit);
   const n = tmp.firstElementChild; el.replaceWith(n); bindCards(n);
-  const tag = $('#present-tag'); if (tag) tag.textContent = `${S.day.workers.filter(w=>w.status!=='غائب').length} حاضر من ${S.day.workers.length}`;
+  const tag = $('#present-tag'); if (tag) { const n = S.day.workers.filter(w=>w.status!=='غائب').length; tag.textContent = `${n} حاضر من ${S.day.workers.length}`; tag.classList.toggle('some', n < S.day.workers.length); }
 }
 
 function openPieces(i){
