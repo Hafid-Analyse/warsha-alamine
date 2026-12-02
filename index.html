@@ -611,6 +611,25 @@ main{padding-bottom:calc(120px + var(--safe-b))}
 .lock-user .av{width:52px;height:52px;font-size:22px}
 .lock-user b{display:block;font-size:19px}.lock-user span{font-size:13px;color:var(--muted)}
 .btn-link{display:block;margin:14px auto 0;background:none;border:0;color:var(--muted);font-size:14px;text-decoration:underline;font-family:inherit}
+
+/* تمييز الساعات: الغياب أحمر، الإضافية أخضر */
+.stepbox.sb-ab{border:1.5px solid color-mix(in srgb,#C50337 55%,transparent)}
+.stepbox.sb-ot{border:1.5px solid color-mix(in srgb,#17996A 60%,transparent)}
+.stepbox.sb-ab .lbl{color:#C50337;font-weight:700}
+.stepbox.sb-ot .lbl{color:#17996A;font-weight:700}
+.stepbox.sb-ab .step{color:#C50337;border-color:color-mix(in srgb,#C50337 35%,transparent)}
+.stepbox.sb-ot .step{color:#17996A;border-color:color-mix(in srgb,#17996A 40%,transparent)}
+.hr-in{width:58px;min-width:0;text-align:center;font-size:19px;font-weight:700;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--ink);padding:4px 2px;font-family:inherit}
+.hr-in.zero{color:var(--muted);font-weight:500}
+.hr-in:focus{outline:none;border-color:currentColor;background:var(--card)}
+.stepbox.sb-ab .hr-in:focus{border-color:#C50337}.stepbox.sb-ot .hr-in:focus{border-color:#17996A}
+/* نوع الحركة المالية: إطار ملوّن بدل التعبئة */
+#mv-type button{border:2px solid transparent;font-weight:600}
+#mv-type button.on{background:var(--card);box-shadow:none}
+#mv-type button.on[data-t="دفعة"]{border-color:#E0A800;color:#A67C00}
+#mv-type button.on[data-t="منحة"]{border-color:#17996A;color:#17996A}
+#mv-type button.on[data-t="خصم"]{border-color:#C50337;color:#C50337}
+[data-theme="dark"] #mv-type button.on[data-t="دفعة"]{color:#F2C230}
 </style>
 </head>
 <body>
@@ -1288,9 +1307,9 @@ function workerCard(w, i, edit){
   const pcsCount = w.pieceItems.reduce((a,p)=>a+(+p.qty||0),0);
   const pcsTypes = w.pieceItems.filter(p=>p.qty>0).length;
   const hasHours = w.wageType !== 'بدون';
-  const stepbox = (field, label, val) => `<div class="stepbox"><span class="lbl">${label}</span><div class="stepper">
+  const stepbox = (field, label, val) => `<div class="stepbox ${field==='absHours'?'sb-ab':'sb-ot'}"><span class="lbl">${label}</span><div class="stepper">
       ${edit?`<button class="step" data-i="${i}" data-f="${field}" data-d="0.5" aria-label="زيادة ${label}">+</button>`:'<span></span>'}
-      <b class="num ${val?'':'zero'}">${val}</b>
+      ${edit?`<input class="num hr-in ${val?'':'zero'}" inputmode="decimal" data-i="${i}" data-hf="${field}" value="${val}" aria-label="${label}">`:`<b class="num ${val?'':'zero'}">${val}</b>`}
       ${edit?`<button class="step" data-i="${i}" data-f="${field}" data-d="-0.5" aria-label="إنقاص ${label}" ${val<=0?'disabled':''}>−</button>`:'<span></span>'}
     </div></div>`;
   const pcsTile = w.pieces ? `<button class="tile ${pcsCount?'has':''}" data-pcs="${i}">${IC.pieces}${pcsCount?`<span><span class="num">${pcsCount}</span> قطعة · ${pcsTypes} ${pcsTypes>2&&pcsTypes<11?'أنواع':'نوع'}</span>`:`<span>${edit?'تسجيل القطع':'لا قطع'}</span>`}</button>` : '';
@@ -1328,6 +1347,19 @@ function bindCards(root){
     const v = Math.max(0, (+w[f]||0) + (+b.dataset.d));
     if (f === 'absHours' && w.hours && v >= w.hours) return toast('غياب يوم كامل؟ اضغط الدائرة لتسجيله غائبًا', true);
     w[f] = v; markDirty(); redrawCard(+b.dataset.i);
+  });
+  // كتابة الساعات من لوحة الأرقام
+  root.querySelectorAll('.hr-in').forEach(inp => {
+    inp.onfocus = () => inp.select();
+    inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); };
+    inp.onchange = () => {
+      const i = +inp.dataset.i, f = inp.dataset.hf, w = S.day.workers[i];
+      let v = parseFloat(String(inp.value).replace(',', '.').replace(/[^\d.]/g, ''));
+      v = isNaN(v) || v < 0 ? 0 : Math.round(v * 100) / 100;
+      if (f === 'absHours' && w.hours && v >= w.hours) { toast('غياب يوم كامل؟ اضغط الدائرة لتسجيله غائبًا', true); redrawCard(i); return; }
+      if (v > 24) { toast('عدد الساعات غير معقول', true); redrawCard(i); return; }
+      w[f] = v; markDirty(); redrawCard(i);
+    };
   });
   root.querySelectorAll('[data-pcs]').forEach(b => b.onclick = () => openPieces(+b.dataset.pcs));
   root.querySelectorAll('[data-mov]').forEach(b => b.onclick = () => openMovement(S.day.workers[+b.dataset.mov]));
