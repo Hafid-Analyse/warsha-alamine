@@ -648,6 +648,7 @@ main{padding-bottom:calc(120px + var(--safe-b))}
 .ro-h svg{width:22px;height:22px}
 .ro-item.dragging .ro-h{color:#C50337;cursor:grabbing}
 .ro-acts{max-width:620px;margin-top:16px}
+.pin-mask{-webkit-text-security:disc;text-security:disc;letter-spacing:4px}
 </style>
 </head>
 <body>
@@ -1005,7 +1006,7 @@ function renderLock(msg){
     <main><div class="panel" id="login-panel">
       <div class="lock-user">${avatar(u.name, u.id)}<div><b>${esc(u.name)}</b><span>${esc(u.role||'')}</span></div></div>
       ${msg ? `<div class="notice warn">${esc(msg)}</div>` : ''}
-      <div class="field"><label for="pin">الرمز السري</label><input id="pin" class="pin num" type="password" inputmode="numeric" autocomplete="current-password"></div>
+      <div class="field"><label for="pin">الرمز السري</label><input id="pin" class="pin num pin-mask" type="text" inputmode="numeric" name="wa-code-${Date.now()}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other"></div>
       <button class="btn-main" id="login-btn">دخول</button>
       <button class="btn-link" id="not-me">لست ${esc(u.name)}؟ تغيير المستخدم</button>
     </div></main></div>`;
@@ -1018,7 +1019,7 @@ function renderLock(msg){
     const saved = localStorage.getItem('wa_pinh');
     if (saved && S.boot && saved === await pinHash(u.id, pin)) {          // فتح فوري من الهاتف، والتحقق من الخادم في الخلفية
       S.pin = pin; S.date = S.boot.nextDay; startApp();
-      const r = await rawApi('bootstrap'); if (r.ok && !Q.items.length) saveBoot(r.data);
+      refreshBoot();
       return;
     }
     S.pin = pin;
@@ -1038,12 +1039,14 @@ function renderLock(msg){
 }
 /** قفل التطبيق: يُنسى الرمز ويبقى الاسم وكل ما في الهاتف */
 function lockApp(msg){
+  try { sessionStorage.removeItem('wa_sp'); } catch(e){}
   closeSheet(true); S.pin = ''; S.dirty = false;
   if (!S.user || !S.user.name) return renderLogin();
   renderLock(msg);
 }
 /** تغيير المستخدم: يُمسح كل شيء ويُطلب الاسم من جديد */
 function switchUser(){
+  try { sessionStorage.removeItem('wa_sp'); } catch(e){}
   ['wa_auth','wa_boot','wa_cache','wa_mode','wa_pinh','wa_drafts'].forEach(k=>localStorage.removeItem(k));
   Q.items = []; Q.failed = []; persistQ();
   S.user=null; S.pin=''; S.boot=null; S.mode='sup'; C = { days:{}, months:{}, slips:{}, dash:{}, cal:{} }; renderLogin();
@@ -1062,7 +1065,7 @@ async function renderLogin(){
   let chosen = r.data.length === 1 ? r.data[0].id : null;
   panel.innerHTML = `<div class="section-h" style="margin-top:0"><h2>من يدخل؟</h2></div>
     <div class="users">${r.data.map(u=>`<button class="user-btn" data-id="${esc(u.id)}">${avatar(u.name, u.id)}<b>${esc(u.name)}</b></button>`).join('')}</div>
-    <div class="field"><label for="pin">الرمز السري</label><input id="pin" class="pin num" type="password" inputmode="numeric" autocomplete="current-password"></div>
+    <div class="field"><label for="pin">الرمز السري</label><input id="pin" class="pin num pin-mask" type="text" inputmode="numeric" name="wa-code-${Date.now()}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other"></div>
     <button class="btn-main" id="login-btn">دخول</button>`;
   const mark = () => panel.querySelectorAll('.user-btn').forEach(b => b.classList.toggle('on', b.dataset.id === chosen));
   panel.querySelectorAll('.user-btn').forEach(b => b.onclick = () => { chosen = b.dataset.id; mark(); $('#pin').focus(); });
@@ -1093,6 +1096,7 @@ const DASH_TABS = [['dash','التقارير'],['month','الشهر'],['print','
 let histReady = false;
 const homeTab = () => S.mode === 'dash' ? 'dash' : 'day';
 function startApp(){
+  try { sessionStorage.setItem('wa_sp', S.pin); } catch(e){}   // يبقى حتى يُغلق التطبيق فقط، فلا يُطلب الرمز عند التحديث
   renderShell();
   // حارس في أسفل السجل: الرجوع إليه يعني محاولة الخروج
   if (!histReady) { history.replaceState({ wa:1, guard:1 }, ''); histReady = true; }
@@ -2321,8 +2325,24 @@ function doPrint(list){
 
 /* ═══════════ البداية ═══════════ */
 window.addEventListener('beforeunload', e => { if (Q.items.length && S.pin) { e.preventDefault(); e.returnValue = ''; } });
-if (S.user && S.user.name) renderLock();
-else renderLogin();
+const localToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+/** تحديث بيانات البداية من الخادم، والانتقال إلى أول يوم ينتظر التقرير إن كان المستخدم لم يتحرك بعد */
+async function refreshBoot(){
+  const prevNext = S.boot && S.boot.nextDay;
+  const r = await rawApi('bootstrap');
+  if (!r.ok || Q.items.length || !S.pin) return;
+  saveBoot(r.data);
+  if (S.tab === 'day' && !S.dirty && S.date === prevNext && r.data.nextDay !== prevNext) { S.date = r.data.nextDay; renderDay(); }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && S.pin && S.boot && S.boot.today !== localToday()) refreshBoot();
+});
+{
+  let sp = null; try { sp = sessionStorage.getItem('wa_sp'); } catch(e){}
+  if (S.user && S.user.name && sp && S.boot) { S.pin = sp; S.date = S.boot.nextDay; startApp(); refreshBoot(); }   // تحديث الصفحة: نفس الجلسة
+  else if (S.user && S.user.name) renderLock();
+  else renderLogin();
+}
 
 </script>
 </body>
