@@ -1315,7 +1315,7 @@ function drawDay(){
   const pend = b.pendingDays.filter(x => x !== D.date);
   let top = '';
   if (D.isOffDay) top += `<div class="notice info">يوم ${esc(b.settings.offDay)} عطلة أسبوعية، لا يُطلب فيه تقرير.</div>`;
-  if (D.blockedBy) top += `<div class="notice warn"><span>${esc(D.reason)}</span><button class="btn-small red" id="go-block">افتح ${dateShort(D.blockedBy)}</button></div>`;
+  if (D.blockedBy) top += `<div class="notice warn"><span>املأ أولًا تقرير ${dateLong(D.blockedBy)}</span><button class="btn-small red" id="go-block">افتح ${dateShort(D.blockedBy)}</button></div>`;
   else if (!D.canEdit && D.reason && !D.isOffDay) top += `<div class="notice warn">${esc(D.reason)}</div>`;
   if (!D.blockedBy && pend.length && pend[0] < D.date) top += `<div class="notice warn"><span>أيام بلا تقرير: ${pend.length}</span><button class="btn-small red" id="go-pend">افتح ${dateShort(pend[0])}</button></div>`;
   if (D.dayStatus === 'محفوظ') top += `<div class="notice ok">التقرير محفوظ${D.savedBy?' بواسطة '+esc(D.savedBy):''}.${D.canEdit?' يمكنك تعديله ثم الحفظ من جديد.':''}</div>`;
@@ -1324,14 +1324,37 @@ function drawDay(){
 
   D.workers = ordered(D.workers, 'workers');
   const presentN = D.workers.filter(w=>w.status!=='غائب').length;
-  const cards = D.workers.length ? `<div class="cards">${D.workers.map((w,i)=>workerCard(w,i,D.canEdit)).join('')}</div>`
+  const lookEdit = D.canEdit || !!D.blockedBy;   // اليوم المحجوب يبدو عاديًا، وأي لمسة تُظهر رسالة
+  const cards = D.workers.length ? `<div class="cards">${D.workers.map((w,i)=>workerCard(w,i,lookEdit)).join('')}</div>`
     : `<div class="panel empty">لا يوجد عمال نشطون في هذا اليوم.<br><br><button class="btn-small" id="go-workers">أضف عاملًا</button></div>`;
-  const editBar = D.canEdit ? `<div class="actions day-actions">
+  const editBar = lookEdit ? `<div class="actions day-actions">
       <button class="btn-main" id="save-day" ${D.workers.length?'':'disabled'}>${D.dayStatus==='محفوظ'?'حفظ التعديلات':'حفظ تقرير اليوم'}</button>
       <button class="btn-ghost" id="close-day">الورشة مغلقة اليوم</button></div>` : '';
   main.innerHTML = top + `<div id="draft-bar"></div><div class="section-h"><h2>العمال</h2>${D.workers.length > 1 ? `<button class="ro-mini" id="ro-day" aria-label="ترتيب العمال">${IC.grip}ترتيب</button>` : ''}<span class="ptag ${presentN<D.workers.length?'some':''}" id="present-tag">${presentN} حاضر من ${D.workers.length}</span></div>` + cards + editBar;
 
   if ($('#go-block')) $('#go-block').onclick = () => { S.date = D.blockedBy; renderDay(); };
+  if (main._stop) { main.removeEventListener('pointerdown', main._stop, true); main.removeEventListener('click', main._stop, true); main._stop = null; }
+  if (D.blockedBy) {
+    const before = b.pendingDays.filter(x => x < D.date);
+    const first = before[0] || D.blockedBy;
+    const warn = () => openSheet(`<h3>املأ تقرير ${before.length > 1 ? 'الأيام السابقة' : 'اليوم السابق'} أولًا</h3>
+      <div class="sub">لا يمكن كتابة تقرير ${dateLong(D.date)} قبل حفظ ${before.length > 1 ? 'تقارير هذه الأيام' : 'تقرير هذا اليوم'}:</div>
+      <div class="rep-names" style="margin:10px 0 4px">${(before.length ? before : [first]).map(d => `<span class="ab">${dateLong(d)}</span>`).join('')}</div>
+      <div class="actions"><button class="btn-main" id="bl-go">افتح تقرير ${dateLong(first)}</button><button class="btn-ghost" id="bl-x">رجوع</button></div>`, sh => {
+        $('#bl-go', sh).onclick = () => { closeSheet(true); S.date = first; renderDay(); };
+        $('#bl-x', sh).onclick = () => closeSheet();
+      });
+    const stop = e => {
+      const t = e.target;
+      if (t.closest('[data-mov]') || t.closest('#ro-day') || t.closest('#go-block') || t.closest('#go-pend')) return;   // الحركات المالية لا ترتبط باليوم
+      if (!t.closest('.wcard') && !t.closest('.day-actions')) return;
+      e.preventDefault(); e.stopPropagation();
+      if (e.type === 'click') warn();
+    };
+    main._stop = stop;
+    main.addEventListener('pointerdown', stop, true);   // يمنع ظهور لوحة الأرقام
+    main.addEventListener('click', stop, true);
+  }
   if ($('#go-pend')) $('#go-pend').onclick = () => { S.date = pend[0]; renderDay(); };
   if ($('#go-workers')) $('#go-workers').onclick = () => goTab('workers');
   if ($('#save-day')) $('#save-day').onclick = saveDay;
@@ -2230,13 +2253,26 @@ function typesDonut(D, types){
   if (!types.length) return '<div class="empty">لا توجد قطع مسجلة.</div>';
   const key = DF.unit === 'qty' ? 'qty' : 'value';
   const total = types.reduce((a, t) => a + t[key], 0) || 1;
-  const R = 52, Cc = 2 * Math.PI * R;
-  let off = 0, arcs = '';
+  // كل نوع قطاع محسوب بزاويتيه بدقة (لا حلقات مقطوعة)، مع فاصل رفيع بين الأنواع
+  const shown = types.filter(t => t[key] > 0);
+  const P = (a, r) => (70 + r * Math.sin(a)).toFixed(2) + ' ' + (70 - r * Math.cos(a)).toFixed(2);
+  const sector = (a0, a1, ro, ri) => {
+    if (a1 - a0 >= 2 * Math.PI - 1e-6) {   // نوع واحد: حلقة كاملة من نصفين
+      const m = a0 + Math.PI;
+      return `M${P(a0,ro)}A${ro} ${ro} 0 1 1 ${P(m,ro)}A${ro} ${ro} 0 1 1 ${P(a0,ro)}ZM${P(a0,ri)}A${ri} ${ri} 0 1 0 ${P(m,ri)}A${ri} ${ri} 0 1 0 ${P(a0,ri)}Z`;
+    }
+    const lg = a1 - a0 > Math.PI ? 1 : 0;
+    return `M${P(a0,ro)}A${ro} ${ro} 0 ${lg} 1 ${P(a1,ro)}L${P(a1,ri)}A${ri} ${ri} 0 ${lg} 0 ${P(a0,ri)}Z`;
+  };
+  const gap = shown.length > 1 ? 0.035 : 0;
+  let a = 0, arcs = '';
   types.forEach((t, i) => {
-    const len = t[key] / total * Cc;
-    const dim = DF.type && DF.type !== t.typeId;
-    arcs += `<circle data-type="${esc(t.typeId)}" style="cursor:pointer;opacity:${dim ? .25 : 1};transition:opacity .15s" cx="70" cy="70" r="${R}" fill="none" stroke="${DONUT_COLORS[i % 8]}" stroke-width="${DF.type === t.typeId ? 28 : 22}" stroke-dasharray="${Math.max(0.01, len)} ${Cc - len}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"><title>${esc(typeName(D, t.typeId))}</title></circle>`;
-    off += len;
+    if (!(t[key] > 0)) return;
+    const sweep = t[key] / total * 2 * Math.PI;
+    const g = Math.min(gap, sweep * 0.3);
+    const on = DF.type === t.typeId, dim = DF.type && !on;
+    arcs += `<path data-type="${esc(t.typeId)}" d="${sector(a + g / 2, a + sweep - g / 2, on ? 66 : 63, on ? 37 : 41)}" fill="${DONUT_COLORS[i % 8]}" fill-rule="evenodd" style="cursor:pointer;opacity:${dim ? .25 : 1};transition:opacity .15s"><title>${esc(typeName(D, t.typeId))}</title></path>`;
+    a += sweep;
   });
   const sel = DF.type && types.find(t => t.typeId === DF.type);
   const centerVal = sel ? sel[key] : total;
