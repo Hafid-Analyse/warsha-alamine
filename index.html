@@ -649,6 +649,69 @@ main{padding-bottom:calc(120px + var(--safe-b))}
 .ro-item.dragging .ro-h{color:#C50337;cursor:grabbing}
 .ro-acts{max-width:620px;margin-top:16px}
 .pin-mask{-webkit-text-security:disc;text-security:disc;letter-spacing:4px}
+
+/* لون الصافي */
+.net-pos{color:#17996A!important}
+.net-neg{color:#E53935!important}
+[data-theme="dark"] .net-pos{color:#34C77B!important}
+[data-theme="dark"] .net-neg{color:#FF5A52!important}
+/* تقرير العامل */
+.net-hero{border-radius:20px;padding:16px 18px;margin:6px 0 12px;background:var(--card-2);border:1.5px solid var(--line);color:var(--ink)!important}
+.net-hero>span{font-size:14px;color:var(--muted);font-weight:600}
+.net-hero>b{display:block;font-size:34px;font-weight:800;line-height:1.2;margin:2px 0}
+.net-hero>b small{font-size:16px;font-weight:600}
+.net-hero.net-pos{background:color-mix(in srgb,#17996A 10%,transparent);border-color:color-mix(in srgb,#17996A 45%,transparent)}
+.net-hero.net-pos>b{color:#17996A}
+.net-hero.net-neg{background:color-mix(in srgb,#E53935 10%,transparent);border-color:color-mix(in srgb,#E53935 55%,transparent)}
+.net-hero.net-neg>b{color:#E53935}
+[data-theme="dark"] .net-hero.net-pos>b{color:#34C77B}[data-theme="dark"] .net-hero.net-neg>b{color:#FF5A52}
+.nh-sub{font-size:13px;color:var(--muted)}
+.att-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin-bottom:8px}
+.att-t{border-radius:14px;padding:10px 6px;text-align:center;border:1.5px solid}
+.att-t b{display:block;font-size:22px;font-weight:800;line-height:1.1}
+.att-t span{font-size:12px;font-weight:600}
+.att-t.g{border-color:color-mix(in srgb,#17996A 50%,transparent);background:color-mix(in srgb,#17996A 9%,transparent);color:#17996A}
+.att-t.r{border-color:color-mix(in srgb,#E53935 50%,transparent);background:color-mix(in srgb,#E53935 8%,transparent);color:#E53935}
+.att-t.y{border-color:color-mix(in srgb,#E0A800 60%,transparent);background:color-mix(in srgb,#F2B705 12%,transparent);color:#9A7200}
+.att-t.b{border-color:color-mix(in srgb,#2F6FDB 50%,transparent);background:color-mix(in srgb,#2F6FDB 9%,transparent);color:#2F6FDB}
+[data-theme="dark"] .att-t.y{color:#F2C230}[data-theme="dark"] .att-t.b{color:#6E9BFF}
+.hchips,.dl-c{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.dl-c{margin:6px 0 0}
+.hchip,.pchip{border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600}
+.hchip.r{background:color-mix(in srgb,#E53935 11%,transparent);color:#E53935}
+.hchip.g{background:color-mix(in srgb,#17996A 12%,transparent);color:#17996A}
+.pchip{background:var(--card-2);color:var(--ink);border:1px solid var(--line)}
+.cgroup{border-radius:16px;border:1px solid var(--line);background:var(--card);margin-bottom:10px;overflow:hidden}
+.cg-h{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-weight:800;font-size:15px}
+.cgroup.earn .cg-h{background:color-mix(in srgb,#17996A 10%,transparent);color:#17996A;border-bottom:1px solid color-mix(in srgb,#17996A 25%,transparent)}
+.cgroup.take .cg-h{background:color-mix(in srgb,#E53935 9%,transparent);color:#E53935;border-bottom:1px solid color-mix(in srgb,#E53935 22%,transparent)}
+.cr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px dashed var(--line);font-size:14.5px}
+.cr:last-child{border-bottom:0}
+.cr small{color:var(--muted);margin-inline-start:4px}
+.cr b.pos{color:#17996A;white-space:nowrap}.cr b.neg{color:#E53935;white-space:nowrap}
+.cr.muted span{color:var(--muted);font-size:13px}
+.net-line{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-radius:14px;border:2px solid currentColor;font-weight:800;font-size:17px;margin-bottom:14px}
+.net-line span{color:var(--ink)}
+.mvline{border-inline-start:4px solid transparent;padding-inline-start:10px!important}
+.mvline.y{border-inline-start-color:#E0A800}.mvline.g{border-inline-start-color:#17996A}.mvline.r{border-inline-start-color:#E53935}
+.mvline.y .mvt{color:#A67C00}.mvline.g .mvt{color:#17996A}.mvline.r .mvt{color:#E53935}
+[data-theme="dark"] .mvline.y .mvt{color:#F2C230}
+.days-box{margin:14px 0}
+.days-box summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none;padding:12px 16px;border-radius:14px;background:var(--card-2);border:1px solid var(--line);font-weight:800;font-size:16px}
+.days-box summary::-webkit-details-marker{display:none}
+.days-box summary small{color:var(--muted);font-weight:600}
+.days-box summary::after{content:'▾';margin-inline-start:8px;color:var(--muted)}
+.days-box[open] summary::after{content:'▴'}
+.days-box[open] summary{margin-bottom:8px}
+.dline{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.dline:last-child{border-bottom:0}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:7px;flex:0 0 auto}
+.dot.g{background:#17996A}.dot.r{background:#E53935}.dot.y{background:#F2B705}.dot.b{background:#2F6FDB}
+.dline .grow{flex:1;min-width:0}
+.dl-h{display:flex;align-items:center;gap:8px;width:100%}
+.dl-h small{color:var(--muted)}
+.dst{margin-inline-start:auto;font-size:12.5px;font-weight:700}
+.dst.g{color:#17996A}.dst.r{color:#E53935}.dst.y{color:#9A7200}.dst.b{color:#2F6FDB}
 </style>
 </head>
 <body>
@@ -1796,14 +1859,14 @@ function drawMonth(M){
                     : `<div class="notice info">الشهر مفتوح.${M.partial?' الأرقام محسوبة حتى اليوم.':''}${M.reopenedBy?` أُعيد فتحه بواسطة ${esc(M.reopenedBy)} في ${esc(M.reopenedAt)}.`:''}${M._stale||Q.items.length?' (تُحدَّث بعد إرسال العمليات)':''}</div>`;
   if (M.missingDays.length) html += `<div class="notice warn">أيام بلا تقرير: ${M.missingDays.map(dateShort).join('، ')}</div>`;
   html += `<div class="totals">
-    <div class="big"><span>مجموع الصافي</span><b>${dz(T.net)}</b></div>
+    <div class="big"><span>مجموع الصافي</span><b class="${netCls(T.net)}">${dz(T.net)}</b></div>
     <div><span>الأساسي</span><b>${dz(T.baseDue)}</b></div><div><span>القطع</span><b>${dz(T.piecesTotal)}</b></div>
     <div><span>الإضافية</span><b>${dz(T.otValue)}</b></div><div><span>الدفعات</span><b>${dz(T.advances)}</b></div>
     ${T.bonuses?`<div><span>المنح</span><b>${dz(T.bonuses)}</b></div>`:''}${T.deductions?`<div><span>الخصومات</span><b>${dz(T.deductions)}</b></div>`:''}
   </div>`;
   html += `<div class="section-h"><h2>العمال</h2></div><div class="panel">${M.rows.length ? M.rows.map(x=>`<div class="list-item" data-w="${esc(x.workerId)}" role="button" tabindex="0">${avatar(x.name, x.workerId)}
       <div class="grow"><b>${esc(x.name)}</b><small>${x.workDays} يوم عمل${x.absentDays?` · ${x.absentDays} غياب`:''}${x.advances?` · دفعات <span class="num">${money(x.advances)}</span>`:''}</small></div>
-      <span class="amount">${dz(x.net)}</span></div>`).join('') : '<div class="empty">لا توجد بيانات لهذا الشهر.</div>'}</div>`;
+      <span class="amount ${netCls(x.net)}">${dz(x.net)}</span></div>`).join('') : '<div class="empty">لا توجد بيانات لهذا الشهر.</div>'}</div>`;
   html += closed ? `<div class="actions" style="max-width:520px"><button class="btn-main" id="m-print">طباعة أوراق الشهر</button><button class="btn-ghost" id="m-reopen">إعادة فتح الشهر</button></div>`
                  : `<div class="actions" style="max-width:520px"><button class="btn-main" id="m-close">إغلاق الشهر</button></div>`;
   main.innerHTML = html;
@@ -1831,22 +1894,41 @@ function afterMonthWrite(r, msg){
   toast(msg); renderMonth();
 }
 
+/** لون الصافي: أخضر فوق الصفر، أحمر إنذار تحته */
+const netCls = v => v < 0 ? 'net-neg' : (v > 0 ? 'net-pos' : '');
+
+/** تقرير حساب العامل في الشهر: الصافي، الحضور، المستحقات، الاقتطاعات */
 function breakdown(x){
-  const kv = (l, v, cls='') => `<div class="kv ${cls}"><span>${l}</span><b>${v}</b></div>`;
-  let h = kv('أيام العمل', `<span class="num">${x.workDays}</span>`);
-  if (x.absentDays) h += kv('أيام الغياب', `<span class="num">${x.absentDays}</span>`);
-  if (x.absHours) h += kv('ساعات الغياب', `<span class="num">${x.absHours}</span>`);
-  if (x.closedDays) h += kv('أيام إغلاق الورشة', `<span class="num">${x.closedDays}</span>`);
-  if (x.pieceDays) h += kv('أيام بالقطع فقط', `<span class="num">${x.pieceDays}</span>`);
-  if (x.wageType !== 'بدون') h += kv('الأساسي المستحق', dz(x.baseDue));
-  if (x.absDeduction) h += kv('خصم ساعات الغياب', dzm(x.absDeduction), 'minus');
-  if (x.wageType !== 'بدون') h += kv(`الساعات الإضافية (${x.otHours} سا)`, dz(x.otValue));
-  (x.piecesDetail||[]).forEach(p => h += kv(`${esc(p.name)} <span class="num">${p.qty} × ${money(p.price)}</span>`, dz(p.total)));
-  if (x.piecesTotal) h += kv('مجموع القطع', dz(x.piecesTotal));
-  (x.bonusesDetail||[]).forEach(b => h += kv('منحة: ' + esc(b.note), dz(b.amount)));
-  (x.deductionsDetail||[]).forEach(b => h += kv('خصم: ' + esc(b.note), dzm(b.amount), 'minus'));
-  h += kv('الدفعات', dzm(x.advances), 'minus');
-  h += kv('الصافي', dz(x.net), 'total');
+  const row = (l, v, sign) => `<div class="cr"><span>${l}</span><b class="num ${sign === '-' ? 'neg' : 'pos'}">${sign === '-' ? '−' : '+'} ${money(v)}</b></div>`;
+  const bonuses = (x.bonusesDetail || []).reduce((a, b) => a + (+b.amount || 0), 0);
+  const deductions = (x.deductionsDetail || []).reduce((a, b) => a + (+b.amount || 0), 0);
+  const hasWage = x.wageType !== 'بدون';
+  const earned = (hasWage ? x.baseDue + x.otValue : 0) + (x.piecesTotal || 0) + bonuses;
+  const taken = (x.absDeduction || 0) + deductions + (x.advances || 0);
+  // ١. الصافي
+  let h = `<div class="net-hero ${netCls(x.net)}"><span>الصافي</span><b class="num">${money(x.net)} <small>دج</small></b>
+    <div class="nh-sub">مستحق <span class="num">${money(earned)}</span> − مأخوذ <span class="num">${money(taken)}</span></div></div>`;
+  // ٢. الحضور
+  const tile = (n, l, c) => `<div class="att-t ${c}"><b class="num">${n}</b><span>${l}</span></div>`;
+  h += `<div class="att-tiles">${tile(x.workDays, 'أيام العمل', 'g')}${tile(x.absentDays || 0, 'أيام الغياب', 'r')}${tile(x.closedDays || 0, 'الورشة مغلقة', 'y')}${x.pieceDays ? tile(x.pieceDays, 'بالقطع فقط', 'b') : ''}</div>`;
+  const hrs = [];
+  if (x.absHours) hrs.push(`<span class="hchip r">غياب <b class="num">${x.absHours}</b> سا</span>`);
+  if (hasWage && x.otHours) hrs.push(`<span class="hchip g">إضافية <b class="num">${x.otHours}</b> سا</span>`);
+  if (hrs.length) h += `<div class="hchips">${hrs.join('')}</div>`;
+  // ٣. المستحقات
+  let e = '';
+  if (hasWage) e += row('الأساسي المستحق', x.baseDue, '+');
+  if (hasWage && x.otValue) e += row(`الساعات الإضافية (<span class="num">${x.otHours}</span> سا)`, x.otValue, '+');
+  (x.piecesDetail || []).forEach(p => e += row(`${esc(p.name)} <small class="num">${p.qty} × ${money(p.price)}</small>`, p.total, '+'));
+  (x.bonusesDetail || []).forEach(b => e += row('منحة' + (b.note ? ': ' + esc(b.note) : ''), b.amount, '+'));
+  h += `<div class="cgroup earn"><div class="cg-h"><span>المستحقات</span><b class="num">${money(earned)}</b></div>${e || '<div class="cr muted"><span>لا شيء</span></div>'}</div>`;
+  // ٤. الاقتطاعات
+  let t = '';
+  if (x.absDeduction) t += row('خصم ساعات الغياب', x.absDeduction, '-');
+  (x.deductionsDetail || []).forEach(b => t += row('خصم' + (b.note ? ': ' + esc(b.note) : ''), b.amount, '-'));
+  if (x.advances) t += row('الدفعات', x.advances, '-');
+  h += `<div class="cgroup take"><div class="cg-h"><span>الاقتطاعات</span><b class="num">${money(taken)}</b></div>${t || '<div class="cr muted"><span>لا شيء</span></div>'}</div>`;
+  h += `<div class="net-line ${netCls(x.net)}"><span>الصافي</span><b class="num">${money(x.net)} دج</b></div>`;
   return h;
 }
 
@@ -1855,16 +1937,20 @@ async function workerDetail(id){
   const r = await api('workerMonthDetail', { month, workerId:id });
   if (!r.ok) return toast(r.error, true);
   const X = r.data, closed = S.monthData && S.monthData.status === 'مغلق';
-  const days = X.days.map(d => `<div class="list-item"><div class="grow"><b>${dateShort(d.date)}</b> <small style="display:inline">${weekday(d.date)}</small>
-      <small>${d.status==='غائب'?'<span style="color:var(--brick)">غائب</span>':(d.status==='بالقطع'?'<span style="color:var(--green)">بالقطع فقط</span>':esc(d.status))}${d.absHours?` · غياب ${d.absHours} سا`:''}${d.otHours?` · إضافية ${d.otHours} سا`:''}${d.pieces.length?' · '+d.pieces.map(p=>`${esc(p.name)} ${p.qty}`).join('، '):''}</small></div></div>`).join('');
-  const movs = X.movements.map(m => `<div class="list-item"><div class="grow"><b>${m.type} ${dz(m.amount)}</b><small>${dateShort(m.date)}${m.note?' · '+esc(m.note):''}${m.over?' · <span style="color:var(--brick)">تجاوز الرصيد</span>':''}</small></div>
-      ${!closed?`<button class="btn-small red" data-del="${esc(m.id)}">حذف</button>`:''}</div>`).join('');
+  const stCls = st => st === 'غائب' ? 'r' : st === 'بالقطع' ? 'b' : (st === 'مغلقة' || st === 'الورشة مغلقة') ? 'y' : 'g';
+  const stTxt = st => st === 'بالقطع' ? 'بالقطع فقط' : esc(st);
+  const days = X.days.map(d => `<div class="dline"><i class="dot ${stCls(d.status)}"></i>
+      <div class="grow"><div class="dl-h"><b>${dateShort(d.date)}</b><small>${weekday(d.date)}</small><span class="dst ${stCls(d.status)}">${stTxt(d.status)}</span></div>
+      ${(d.absHours || d.otHours || d.pieces.length) ? `<div class="dl-c">${d.absHours ? `<span class="hchip r">غياب <b class="num">${d.absHours}</b> سا</span>` : ''}${d.otHours ? `<span class="hchip g">إضافية <b class="num">${d.otHours}</b> سا</span>` : ''}${d.pieces.map(p => `<span class="pchip">${esc(p.name)} <b class="num">${p.qty}</b></span>`).join('')}</div>` : ''}</div></div>`).join('');
+  const mvCls = t => t === 'منحة' ? 'g' : t === 'خصم' ? 'r' : 'y';
+  const movs = X.movements.map(m => `<div class="list-item mvline ${mvCls(m.type)}"><div class="grow"><b><span class="mvt">${m.type}</span> ${dz(m.amount)}</b><small>${dateShort(m.date)}${m.note?' · '+esc(m.note):''}${m.over?' · <span style="color:#E53935">تجاوز الرصيد</span>':''}</small></div>
+      ${!closed?`<button class="btn-small" data-del="${esc(m.id)}">حذف</button>`:''}</div>`).join('');
   const sh = openSheet(`<h3>${esc(X.worker.name)}</h3><div class="sub">${monthName(X.month)} · ${wageDesc(X.worker)}</div>
-    ${X.summary ? `<div class="panel" style="box-shadow:none">${breakdown(X.summary)}</div>` : ''}
+    ${X.summary ? breakdown(X.summary) : ''}
     <div class="section-h"><h2>الحركات المالية</h2>${!closed?`<button class="btn-small gold" id="wd-mov">+ حركة</button>`:''}</div>
     <div class="panel" style="box-shadow:none">${movs || '<div class="empty">لا توجد حركات.</div>'}</div>
-    <div class="section-h"><h2>الأيام</h2></div>
-    <div class="panel" style="box-shadow:none">${days || '<div class="empty">لا توجد أيام مسجلة.</div>'}</div>
+    <details class="days-box"><summary><span>تفاصيل الأيام</span><small class="num">${X.days.length} يومًا</small></summary>
+      <div class="panel" style="box-shadow:none">${days || '<div class="empty">لا توجد أيام مسجلة.</div>'}</div></details>
     <button class="btn-ghost" id="wd-close">إغلاق</button>`);
   $('#wd-close',sh).onclick = closeSheet;
   if ($('#wd-mov',sh)) $('#wd-mov',sh).onclick = () => { closeSheet(); openMovement(X.worker); };
@@ -2290,8 +2376,8 @@ function workersRank(rank){
   const isQty = DF.type && DF.unit === 'qty';
   return `<div class="rank">${rank.map(r => `<button class="r ${DF.worker === r.id ? 'on' : ''} ${DF.worker && DF.worker !== r.id ? 'dim' : ''}" data-wk="${esc(r.id)}">
     <span class="nm">${esc(r.name)}</span>
-    <div class="track"><div class="fill" style="width:${Math.max(2, Math.abs(r.v) / max * 100)}%;${r.v < 0 ? 'background:var(--brick)' : ''}"></div></div>
-    <b class="num" style="font-size:13px">${money(r.v)}${isQty ? '' : ''}</b></button>`).join('')}</div>`;
+    <div class="track"><div class="fill" style="width:${Math.max(2, Math.abs(r.v) / max * 100)}%;${r.v < 0 ? 'background:#E53935' : ''}"></div></div>
+    <b class="num ${DF.type ? '' : netCls(r.v)}" style="font-size:13px">${money(r.v)}</b></button>`).join('')}</div>`;
 }
 
 /* ═══════════ الطباعة ═══════════ */
@@ -2306,7 +2392,7 @@ async function renderPrint(){
   const draw = data => {
     data.slips = ordered(data.slips, 'workers', 'workerId');
     S.slips = data;
-    $('#slips-list').innerHTML = `<div class="panel">${data.slips.map((x,i)=>`<div class="list-item"><div class="grow"><b>${esc(x.name)}</b><small>الصافي <span class="num">${money(x.net)}</span> دج</small></div><button class="btn-small" data-p="${i}">طباعة</button></div>`).join('') || '<div class="empty">لا توجد أوراق.</div>'}</div>`;
+    $('#slips-list').innerHTML = `<div class="panel">${data.slips.map((x,i)=>`<div class="list-item"><div class="grow"><b>${esc(x.name)}</b><small>الصافي <span class="num ${netCls(x.net)}" style="font-weight:700">${money(x.net)}</span> دج</small></div><button class="btn-small" data-p="${i}">طباعة</button></div>`).join('') || '<div class="empty">لا توجد أوراق.</div>'}</div>`;
     $('#slips-list').querySelectorAll('[data-p]').forEach(b => b.onclick = () => doPrint([S.slips.slips[+b.dataset.p]]));
   };
   const load = async () => {
