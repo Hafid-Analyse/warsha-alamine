@@ -840,6 +840,18 @@ main{padding-bottom:calc(120px + var(--safe-b))}
 .late-tag.fix{background:color-mix(in srgb,#E0A800 18%,transparent);color:#8a6500;margin:2px 0 4px}
 [data-theme="dark"] .late-tag.fix{color:#F2C230}
 .cl-count .cl-btn{flex:0 0 auto;padding:6px 10px;font-size:13px}
+.ca-one{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center;width:100%;text-align:start;margin-bottom:14px;
+  border:0;border-radius:20px;padding:14px 18px;font-family:inherit;cursor:pointer;color:#fff;
+  background:linear-gradient(135deg,#C50337,#E1144A 55%,#8E0227);box-shadow:0 14px 28px -14px rgba(197,3,55,.7);transition:transform .12s ease}
+.ca-one:active{transform:scale(.98)}
+.ca-one i{grid-row:1/3;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.18);font-style:normal}
+.ca-one i svg{width:24px;height:24px}
+.ca-one span{font-size:18px;font-weight:800}
+.ca-one small{font-size:13px;opacity:.85}
+.ce-kind.none{background:transparent;border:0;padding:0;gap:10px}
+.ce-kind.none button{padding:16px;font-size:17px;border-radius:16px}
+.ce-kind.none button[data-k="دخل"]{color:#17996A;background:color-mix(in srgb,#17996A 9%,var(--card));border:1.5px solid color-mix(in srgb,#17996A 45%,transparent)}
+.ce-kind.none button[data-k="خرج"]{color:#E53935;background:color-mix(in srgb,#E53935 8%,var(--card));border:1.5px solid color-mix(in srgb,#E53935 45%,transparent)}
 </style>
 </head>
 <body>
@@ -878,6 +890,7 @@ const IC = {
   cash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h16v10a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M6.5 8.5V6.2A1.7 1.7 0 0 1 8.2 4.5h7.6a1.7 1.7 0 0 1 1.7 1.7v2.3"/><path d="M16.5 14.2h3.5"/><circle cx="9.5" cy="14.2" r="2.2"/></svg>',
   edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
   trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>',
   right:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
   left:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>',
@@ -2204,15 +2217,14 @@ function drawCash(D){
   if (!info.counted) html += `<div class="count-card">
       <div class="cc-h">${IC.cash}<div><b>عُدّ الصندوق قبل أول حركة اليوم</b><small>اكتب المبلغ الموجود فعلًا في الصندوق. يحسب التطبيق الفارق ويسجّله باسمك.</small></div></div>
       <div class="cc-row"><input id="cc-amount" class="num" inputmode="decimal" placeholder="المبلغ المعدود"><button class="btn-main" id="cc-ok">تم عدّ الصندوق</button></div></div>`;
-  html += `<div class="cash-acts"><button class="ca in" id="ca-in"><i>+</i><span>مدخول</span></button><button class="ca out" id="ca-out"><i>−</i><span>مصروف</span></button></div>`;
+  html += `<button class="ca-one" id="ca-new"><i>${IC.plus || '+'}</i><span>تسجيل حركة</span><small>مدخول أو مصروف</small></button>`;
   // التقارير للمدير فقط
   const views = isMgr() ? [['ledger','الدفتر'],['reports','التقارير'],['cats','الفئات']] : [['ledger','الدفتر'],['cats','الفئات']];
   if (!views.find(v => v[0] === CS.view)) CS.view = 'ledger';
   html += `<div class="seg cash-seg" id="cash-view">${views.map(([k,l]) => `<button data-v="${k}" class="${CS.view===k?'on':''}">${l}</button>`).join('')}</div>`;
   html += `<div id="cash-body"></div>`;
   main.innerHTML = html;
-  $('#ca-in').onclick = () => openCashEntry(K_IN);
-  $('#ca-out').onclick = () => openCashEntry(K_OUT);
+  $('#ca-new').onclick = () => openCashEntry('');
   if ($('#cc-ok')) $('#cc-ok').onclick = () => doCount();
   if ($('#cc-amount')) $('#cc-amount').onkeydown = e => { if (e.key === 'Enter') doCount(); };
   main.querySelectorAll('#cash-view [data-v]').forEach(b => b.onclick = () => { CS.view = b.dataset.v; main.querySelectorAll('#cash-view [data-v]').forEach(x => x.classList.toggle('on', x === b)); drawCashBody(D, L); });
@@ -2560,7 +2572,7 @@ function openCashEntry(kind, preset = {}, edit = null){
   if (!D) return toast('انتظر تحميل الصندوق', true);
   const st = { kind, cat: preset.cat || '', sub: preset.sub || '', workerId: preset.workerId || '', month: preset.month || '', force:false };
   const workers = ordered(S.boot.workers.filter(w => w.status !== 'متوقف'), 'workers');
-  const sh = openSheet(`${edit ? `<h3>تعديل حركة</h3><div class="sub">${dateShort(edit.date)}${edit.late ? ' · سُجّلت بعد العدّ' : ''}</div>` : ''}<div class="ce-kind ${kind === K_IN ? 'in' : 'out'}" id="ce-kind"><button data-k="${K_IN}">+ مدخول</button><button data-k="${K_OUT}">− مصروف</button></div>
+  const sh = openSheet(`${edit ? `<h3>تعديل حركة</h3><div class="sub">${dateShort(edit.date)}${edit.late ? ' · سُجّلت بعد العدّ' : ''}</div>` : `<h3>تسجيل حركة</h3>`}<div class="ce-kind ${kind === K_IN ? 'in' : kind === K_OUT ? 'out' : ''}" id="ce-kind"><button data-k="${K_IN}">+ مدخول</button><button data-k="${K_OUT}">− مصروف</button></div>
     <div class="field"><label>الفئة</label><div class="chips-pick" id="ce-cats"></div></div>
     <div id="ce-extra"></div>
     <div class="field"><label for="ce-amount">المبلغ (دج)</label><input id="ce-amount" class="num ce-amount" inputmode="decimal"></div>
@@ -2572,10 +2584,11 @@ function openCashEntry(kind, preset = {}, edit = null){
     <div id="ce-warn"></div>
     <div class="actions"><button class="btn-main" id="ce-ok">تسجيل</button><button class="btn-ghost" id="ce-x">إلغاء</button></div>`);
   const $s = q => $(q, sh);
-  const okBtn = () => { const b = $s('#ce-ok'); b.className = st.kind === K_IN ? 'btn-main ce-in' : 'btn-main ce-out'; b.textContent = st.force ? 'تأكيد رغم التجاوز' : edit ? 'حفظ التعديل' : (st.kind === K_IN ? 'تسجيل المدخول' : 'تسجيل المصروف'); };
+  const okBtn = () => { const b = $s('#ce-ok'); if (!st.kind) { b.className = 'btn-main'; b.textContent = 'تسجيل الحركة'; return; } b.className = st.kind === K_IN ? 'btn-main ce-in' : 'btn-main ce-out'; b.textContent = st.force ? 'تأكيد رغم التجاوز' : edit ? 'حفظ التعديل' : (st.kind === K_IN ? 'تسجيل المدخول' : 'تسجيل المصروف'); };
   const drawCats = () => {
-    $s('#ce-kind').className = 'ce-kind ' + (st.kind === K_IN ? 'in' : 'out');
+    $s('#ce-kind').className = 'ce-kind ' + (st.kind === K_IN ? 'in' : st.kind === K_OUT ? 'out' : 'none');
     sh.querySelectorAll('#ce-kind [data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === st.kind));
+    if (!st.kind) { $s('#ce-cats').innerHTML = '<div class="hint">اختر أولًا: مدخول أم مصروف؟</div>'; $s('#ce-extra').innerHTML = ''; okBtn(); return; }
     const cats = D.cats.filter(c => c.kind === st.kind && c.active);
     if (!cats.find(c => c.id === st.cat)) { st.cat = cats.length === 1 ? cats[0].id : ''; st.sub = ''; }
     $s('#ce-cats').innerHTML = cats.map(c => `<button data-c="${esc(c.id)}" class="${st.cat === c.id ? 'on' : ''}">${esc(c.name)}</button>`).join('');
@@ -2623,6 +2636,7 @@ function openCashEntry(kind, preset = {}, edit = null){
   $s('#ce-amount').oninput = () => { st.force = false; $s('#ce-warn').innerHTML = ''; okBtn(); };
   $s('#ce-x').onclick = () => closeSheet();
   $s('#ce-ok').onclick = async e => {
+    if (!st.kind) return toast('اختر: مدخول أم مصروف', true);
     const c = D.cats.find(x => x.id === st.cat);
     if (!c) return toast('اختر الفئة', true);
     if (c.subs.length && !st.sub) return toast('اختر النوع', true);
