@@ -852,6 +852,66 @@ main{padding-bottom:calc(120px + var(--safe-b))}
 .ce-kind.none button{padding:16px;font-size:17px;border-radius:16px}
 .ce-kind.none button[data-k="دخل"]{color:#17996A;background:color-mix(in srgb,#17996A 9%,var(--card));border:1.5px solid color-mix(in srgb,#17996A 45%,transparent)}
 .ce-kind.none button[data-k="خرج"]{color:#E53935;background:color-mix(in srgb,#E53935 8%,var(--card));border:1.5px solid color-mix(in srgb,#E53935 45%,transparent)}
+
+/* ═══ ترتيب الصندوق ═══ */
+.cash-hero{padding:16px 18px 0;border-radius:22px}
+.ch-bal{display:flex;align-items:baseline;gap:6px;font-size:38px;font-weight:800;line-height:1.15;margin:4px 0 12px;position:relative;z-index:1}
+.ch-bal bdi{font-variant-numeric:tabular-nums}
+.ch-bal small{font-size:15px;font-weight:600;opacity:.7}
+.ch-today{margin:0 -18px;padding:10px 18px;background:rgba(255,255,255,.06);border-top:1px solid rgba(255,255,255,.08);gap:16px;font-size:13.5px}
+.ch-today b{font-weight:700}
+.ch-today .in,.ch-today .out{direction:ltr;unicode-bidi:isolate}
+.ch-rings{display:none}
+.ca-one{padding:11px 14px;border-radius:18px;margin-bottom:12px}
+.ca-one i{width:38px;height:38px;border-radius:12px}
+.ca-one span{font-size:16.5px}.ca-one small{font-size:12px}
+.cash-seg{margin-bottom:10px}
+.cash-filters{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin-bottom:10px}
+.cf-chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;font-family:inherit}
+.cf-chip.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.cf-sel{flex:1;min-width:0;max-width:150px;appearance:auto;padding:6px 8px}
+.cf-print{margin-inline-start:auto;flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:var(--muted)}
+.cf-print svg{width:18px;height:18px}
+.cl-dh{padding:8px 12px}.cl-row{padding:10px 12px}.cl-count{padding:9px 12px}
+.cl-link{flex:none;border:0;background:none;color:#2F6FDB;font-size:13px;font-weight:700;text-decoration:underline;font-family:inherit;cursor:pointer;padding:4px}
+.cl-acts{margin-top:4px}.cl-btn{padding:6px 12px;font-size:13px;border-radius:10px}.cl-btn svg{width:15px;height:15px}
+
+/* ═══ كثافة أنسب للهاتف ═══ */
+@media (max-width:700px){
+  html,body{font-size:15px}
+  .head{padding:12px 16px 50px}
+  .head-body{margin-top:8px}
+  .head-title{font-size:23px}
+  .head-sub{font-size:13px}
+  .head select.month-sel{padding:6px 12px;font-size:14px}
+  main{padding-left:12px;padding-right:12px}
+  .panel{padding:13px;margin-bottom:10px}
+  .section-h{margin:14px 0 8px}
+  .section-h h2{font-size:20px}
+  .notice{padding:10px 12px;font-size:13.5px;margin-bottom:10px}
+  .wcard{padding:12px}
+  .wtop .av,.av{width:40px;height:40px;font-size:16px}
+  .status{width:42px;height:42px}
+  .stepbox{padding:5px 6px 6px}
+  .stepper b,.hr-in{font-size:17px}
+  .tile{min-height:40px;padding:6px 8px;font-size:13.5px}
+  .btn-main{padding:12px 16px;font-size:16px}
+  .btn-ghost{padding:10px 16px;font-size:15px}
+  .btn-small{padding:5px 12px;font-size:13px}
+  .seg{padding:3px}.seg button{padding:7px 6px;font-size:14px}
+  .field{margin-bottom:10px}
+  .field input,.field select,.field textarea{padding:9px 12px;font-size:15px}
+  .sheet{padding:6px 16px calc(16px + var(--safe-b))}
+  .sheet h3{font-size:21px}
+  .list-item{padding:10px 4px;gap:10px}
+  .kpi{padding:12px 12px 10px}.kpi b{font-size:19px}
+  .net-hero>b{font-size:30px}
+  .ch-bal{font-size:34px}
+  nav.tabs .tabs-in button{padding:8px 0 10px;gap:6px;font-size:11px}
+  nav.tabs .tabs-in button svg{width:21px;height:21px}
+  nav.tabs .tabs-in button.on::after{top:30px}
+  nav.tabs .nav-fab{width:48px;height:48px}
+}
 </style>
 </head>
 <body>
@@ -2210,9 +2270,8 @@ function drawCash(D){
   let html = `<div class="cash-hero">
       <div class="ch-top"><span>في الصندوق الآن</span>${info.counted
         ? `<span class="ch-pill ok">${IC.ok}عُدّ اليوم</span>` : `<span class="ch-pill warn">${IC.warn}لم يُعدّ اليوم</span>`}</div>
-      <b class="ch-bal num">${money(info.balance)}<small> دج</small></b>
-      <div class="ch-today"><span>اليوم</span><span class="in">+ <b class="num">${money(tIn)}</b></span><span class="out">− <b class="num">${money(tOut)}</b></span></div>
-      <svg class="ch-rings" viewBox="0 0 64 64" aria-hidden="true">${RINGS_SVG.replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg>
+      <div class="ch-bal"><bdi dir="ltr">${money(info.balance)}</bdi><small>دج</small></div>
+      <div class="ch-today"><span>اليوم</span><span class="in">+ <b>${money(tIn)}</b></span><span class="out">− <b>${money(tOut)}</b></span></div>
     </div>`;
   if (!info.counted) html += `<div class="count-card">
       <div class="cc-h">${IC.cash}<div><b>عُدّ الصندوق قبل أول حركة اليوم</b><small>اكتب المبلغ الموجود فعلًا في الصندوق. يحسب التطبيق الفارق ويسجّله باسمك.</small></div></div>
@@ -2322,9 +2381,9 @@ function cashRowSub(D, r){
 function ledgerHtml(D, L){
   const cats = D.cats.filter(c => !CS.kind || c.kind === CS.kind);
   const filt = r => (!CS.kind || r.kind === CS.kind) && (!CS.cat || r.cat === CS.cat);
-  const filters = `<div class="cash-filters"><div class="seg mini" id="cf-kind">${[['','الكل'],[K_IN,'مداخيل'],[K_OUT,'مصاريف']].map(([k,l]) => `<button data-k="${k}" class="${CS.kind===k?'on':''}">${l}</button>`).join('')}</div>
-    <select id="cf-cat" class="month-sel"><option value="">كل الفئات</option>${cats.map(c => `<option value="${c.id}" ${CS.cat===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
-    <button class="btn-small" id="cash-print">${IC.print || ''}طباعة الدفتر</button></div>`;
+  const filters = `<div class="cash-filters">${[['','الكل'],[K_IN,'مداخيل'],[K_OUT,'مصاريف']].map(([k,l]) => `<button class="cf-chip ${CS.kind===k?'on':''}" data-k="${k}">${l}</button>`).join('')}
+    <select id="cf-cat" class="cf-chip cf-sel ${CS.cat?'on':''}"><option value="">الفئة</option>${cats.map(c => `<option value="${c.id}" ${CS.cat===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+    <button class="cf-print" id="cash-print" aria-label="طباعة الدفتر" title="طباعة دفتر الشهر">${IC.print || ''}</button></div>`;
   const lastAt = (D.info && D.info.lastCountAt) || '';
   const editable = r => !lastAt || String(r.at) >= lastAt;
   const days = L.days.map(d => {
@@ -2332,7 +2391,7 @@ function ledgerHtml(D, L){
     const cnt = d.count && !CS.kind && !CS.cat ? d.count : null;
     if (!items.length && !cnt) return '';
     const cntHtml = cnt ? `<div class="cl-count ${cnt.diff < 0 ? 'neg' : cnt.diff > 0 ? 'pos' : 'zero'}">${IC.cash}<div class="grow"><b>عُدّ الصندوق: <span class="num">${money(cnt.counted)}</span></b>
-        ${cnt.first !== null && cnt.first !== undefined ? `<span class="late-tag fix">مصحَّح · كان <span class="num">${money(cnt.first)}</span> · ${esc(cnt.fixBy)}${cnt.fixNote ? ' · ' + esc(cnt.fixNote) : ''}</span>` : ''}<small>${cnt.diff === 0 ? 'مطابق' : `فارق <bdi dir="ltr" class="num">${cnt.diff > 0 ? '+' : ''}${money(cnt.diff)}</bdi>${cnt.explained ? ` · بُرّر منه <span class="num">${money(Math.abs(cnt.explained))}</span> · الباقي <bdi dir="ltr" class="num">${money(cnt.resid)}</bdi>` : ''}`} · ${esc(cnt.by)}</small></div>${cnt.at === lastAt ? `<button class="cl-btn edit" data-recount="1">${IC.edit}<span>تصحيح العدّ</span></button>` : ''}</div>` : '';
+        ${cnt.first !== null && cnt.first !== undefined ? `<span class="late-tag fix">مصحَّح · كان <span class="num">${money(cnt.first)}</span> · ${esc(cnt.fixBy)}${cnt.fixNote ? ' · ' + esc(cnt.fixNote) : ''}</span>` : ''}<small>${cnt.diff === 0 ? 'مطابق' : `فارق <bdi dir="ltr" class="num">${cnt.diff > 0 ? '+' : ''}${money(cnt.diff)}</bdi>${cnt.explained ? ` · بُرّر منه <span class="num">${money(Math.abs(cnt.explained))}</span> · الباقي <bdi dir="ltr" class="num">${money(cnt.resid)}</bdi>` : ''}`} · ${esc(cnt.by)}</small></div>${cnt.at === lastAt ? `<button class="cl-link" data-recount="1">تصحيح</button>` : ''}</div>` : '';
     return `<div class="cl-day"><div class="cl-dh"><b>${dateShort(d.date)}</b><small>${weekday(d.date)}</small>
         <span class="cl-sum">${d.inc ? `<span class="in">+ ${money(d.inc)}</span>` : ''}${d.out ? `<span class="out">− ${money(d.out)}</span>` : ''}</span></div>
       ${items.map(r => `<div class="cl-row ${r.kind === K_IN ? 'in' : 'out'}" data-row="${esc(r.id)}"><i class="cl-ic">${r.kind === K_IN ? '+' : '−'}</i>
@@ -2531,7 +2590,7 @@ function catForm(D, cat, kind){
 
 function bindCashBody(D, L){
   const body = $('#cash-body'); if (!body) return;
-  body.querySelectorAll('#cf-kind [data-k]').forEach(b => b.onclick = () => { CS.kind = b.dataset.k; CS.cat = ''; drawCashBody(D, L); });
+  body.querySelectorAll('.cash-filters [data-k]').forEach(b => b.onclick = () => { CS.kind = b.dataset.k; CS.cat = ''; drawCashBody(D, L); });
   if ($('#cf-cat')) $('#cf-cat').onchange = e => { CS.cat = e.target.value; drawCashBody(D, L); };
   if ($('#cash-print')) $('#cash-print').onclick = () => printLedger(D, L);
   body.querySelectorAll('[data-dc]').forEach(el => el.onclick = () => { const k = el.dataset.dk; CS.open[k] = CS.open[k] === el.dataset.dc ? '' : el.dataset.dc; drawCashBody(D, L); });
