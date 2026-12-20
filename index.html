@@ -830,6 +830,12 @@ main{padding-bottom:calc(120px + var(--safe-b))}
 .kpi.kc-open{background:linear-gradient(135deg,#2A2F3A,#4A5160)!important}
 .kpi.kc-warn{background:linear-gradient(135deg,#A97A00,#E0A800)!important}
 .ledger-print table{font-size:11.5px}.ledger-print tr.cnt td{background:#f4f4f4;font-style:italic}
+.cl-acts{flex-basis:100%;display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.cl-btn{display:inline-flex;align-items:center;gap:6px;border-radius:12px;padding:8px 14px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;border:1.5px solid;background:var(--card)}
+.cl-btn svg{width:17px;height:17px}
+.cl-btn.edit{color:#2F6FDB;border-color:color-mix(in srgb,#2F6FDB 40%,transparent)}
+.cl-btn.del{color:#E53935;border-color:color-mix(in srgb,#E53935 40%,transparent)}
+.cl-btn:active{transform:scale(.96)}
 </style>
 </head>
 <body>
@@ -866,6 +872,8 @@ const IC = {
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><circle cx="8.5" cy="14.5" r=".6" fill="currentColor"/><circle cx="12" cy="14.5" r=".6" fill="currentColor"/><circle cx="15.5" cy="14.5" r=".6" fill="currentColor"/></svg>',
   grip:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>',
   cash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h16v10a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M6.5 8.5V6.2A1.7 1.7 0 0 1 8.2 4.5h7.6a1.7 1.7 0 0 1 1.7 1.7v2.3"/><path d="M16.5 14.2h3.5"/><circle cx="9.5" cy="14.2" r="2.2"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg>',
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>',
   right:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
   left:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>',
@@ -2304,7 +2312,7 @@ function ledgerHtml(D, L){
       ${items.map(r => `<div class="cl-row ${r.kind === K_IN ? 'in' : 'out'}" data-row="${esc(r.id)}"><i class="cl-ic">${r.kind === K_IN ? '+' : '−'}</i>
         <div class="grow"><b>${esc(cashRowTitle(D, r))}</b><small>${cashRowSub(D, r)}</small>${r.late ? `<span class="late-tag">سُجّلت بعد العدّ</span>` : ''}</div>
         <div class="cl-amt"><b class="num">${r.kind === K_IN ? '+' : '−'} ${money(r.amount)}</b>${r.after !== null ? `<small>الرصيد <span class="num">${money(r.after)}</span></small>` : ''}
-        ${String(r.at).slice(0,10) === today && !r.link ? `<button class="cl-del" data-cdel="${esc(r.id)}">حذف</button>` : ''}</div></div>`).join('')}
+        </div>${String(r.at).slice(0,10) === today && !r.link ? `<div class="cl-acts"><button class="cl-btn edit" data-cedit="${esc(r.id)}">${IC.edit || '✎'}<span>تعديل</span></button><button class="cl-btn del" data-cdel="${esc(r.id)}">${IC.trash || '✕'}<span>حذف</span></button></div>` : ''}</div>`).join('')}
       ${cntHtml}</div>`;
   }).join('');
   return filters + (days || `<div class="panel empty">لا توجد حركات في هذا الشهر بعد.</div>`)
@@ -2504,12 +2512,14 @@ function bindCashBody(D, L){
   body.querySelectorAll('[data-newcat]').forEach(b => b.onclick = () => catForm(D, null, b.dataset.newcat));
   body.querySelectorAll('[data-cat]').forEach(el => el.onclick = () => catForm(D, D.cats.find(c => c.id === el.dataset.cat)));
   body.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { const [w, m] = b.dataset.pay.split('|'); openCashEntry(K_OUT, { cat:'E1', sub:'أجور', workerId:w, month:m }); });
+  body.querySelectorAll('[data-cedit]').forEach(b => b.onclick = e => { e.stopPropagation(); const r = D.rows.find(x => x.id === b.dataset.cedit); if (r) openCashEntry(r.kind, {}, r); });
   body.querySelectorAll('[data-cdel]').forEach(b => b.onclick = e => {
     e.stopPropagation();
+    const acts = b.closest('.cl-acts');
     const box = document.createElement('div'); box.className = 'del-confirm';
     box.innerHTML = `<span>حذف هذه الحركة؟</span><button class="btn-small red" data-yes>نعم، احذف</button><button class="btn-small" data-no>إلغاء</button>`;
-    b.closest('.cl-row').appendChild(box); b.style.display = 'none';
-    box.querySelector('[data-no]').onclick = () => { box.remove(); b.style.display = ''; };
+    b.closest('.cl-row').appendChild(box); acts.style.display = 'none';
+    box.querySelector('[data-no]').onclick = () => { box.remove(); acts.style.display = ''; };
     box.querySelector('[data-yes]').onclick = async ev => {
       const r = await api('cashDelete', { id: b.dataset.cdel }, ev.currentTarget);
       if (!r.ok) return toast(r.error, true);
@@ -2519,15 +2529,16 @@ function bindCashBody(D, L){
 }
 
 /* ─── تسجيل حركة ─── */
-function openCashEntry(kind, preset = {}){
+function openCashEntry(kind, preset = {}, edit = null){
+  if (edit) preset = { cat: edit.cat, sub: edit.sub, workerId: edit.workerId, month: edit.month };
   const info = cashInfo();
   if (!info.started) return toast('ابدأ الصندوق أولًا', true);
-  if (!info.counted) { toast('عُدّ الصندوق أولًا قبل أي حركة اليوم', true); if (S.tab !== 'cash') goTab('cash'); const i = $('#cc-amount'); if (i) i.focus(); return; }
+  if (!info.counted && !edit) { toast('عُدّ الصندوق أولًا قبل أي حركة اليوم', true); if (S.tab !== 'cash') goTab('cash'); const i = $('#cc-amount'); if (i) i.focus(); return; }
   const D = C.cash && (C.cash[S.boot.today.slice(0,7)] || C.cash[CS.month]);
   if (!D) return toast('انتظر تحميل الصندوق', true);
   const st = { kind, cat: preset.cat || '', sub: preset.sub || '', workerId: preset.workerId || '', month: preset.month || '', force:false };
   const workers = ordered(S.boot.workers.filter(w => w.status !== 'متوقف'), 'workers');
-  const sh = openSheet(`<div class="ce-kind ${kind === K_IN ? 'in' : 'out'}" id="ce-kind"><button data-k="${K_IN}">+ مدخول</button><button data-k="${K_OUT}">− مصروف</button></div>
+  const sh = openSheet(`${edit ? `<h3>تعديل حركة</h3><div class="sub">${dateShort(edit.date)}${edit.late ? ' · سُجّلت بعد العدّ' : ''}</div>` : ''}<div class="ce-kind ${kind === K_IN ? 'in' : 'out'}" id="ce-kind"><button data-k="${K_IN}">+ مدخول</button><button data-k="${K_OUT}">− مصروف</button></div>
     <div class="field"><label>الفئة</label><div class="chips-pick" id="ce-cats"></div></div>
     <div id="ce-extra"></div>
     <div class="field"><label for="ce-amount">المبلغ (دج)</label><input id="ce-amount" class="num ce-amount" inputmode="decimal"></div>
@@ -2539,7 +2550,7 @@ function openCashEntry(kind, preset = {}){
     <div id="ce-warn"></div>
     <div class="actions"><button class="btn-main" id="ce-ok">تسجيل</button><button class="btn-ghost" id="ce-x">إلغاء</button></div>`);
   const $s = q => $(q, sh);
-  const okBtn = () => { const b = $s('#ce-ok'); b.className = st.kind === K_IN ? 'btn-main ce-in' : 'btn-main ce-out'; b.textContent = st.force ? 'تأكيد رغم التجاوز' : (st.kind === K_IN ? 'تسجيل المدخول' : 'تسجيل المصروف'); };
+  const okBtn = () => { const b = $s('#ce-ok'); b.className = st.kind === K_IN ? 'btn-main ce-in' : 'btn-main ce-out'; b.textContent = st.force ? 'تأكيد رغم التجاوز' : edit ? 'حفظ التعديل' : (st.kind === K_IN ? 'تسجيل المدخول' : 'تسجيل المصروف'); };
   const drawCats = () => {
     $s('#ce-kind').className = 'ce-kind ' + (st.kind === K_IN ? 'in' : 'out');
     sh.querySelectorAll('#ce-kind [data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === st.kind));
@@ -2554,7 +2565,8 @@ function openCashEntry(kind, preset = {}){
     $s('#ce-hint').innerHTML = ''; $s('#ce-warn').innerHTML = '';
     if (!c) { ex.innerHTML = ''; return; }
     let h = '';
-    if (c.subs.length) h += `<div class="field"><label>النوع</label><div class="chips-pick sm" id="ce-subs">${c.subs.map(s => `<button data-s="${esc(s)}" class="${st.sub === s ? 'on' : ''}">${esc(s)}</button>`).join('')}</div></div>`;
+    const subsShown = edit && c.field === 'عامل' ? c.subs.filter(x => x !== 'دفعات') : c.subs;
+    if (subsShown.length) h += `<div class="field"><label>النوع</label><div class="chips-pick sm" id="ce-subs">${subsShown.map(s => `<button data-s="${esc(s)}" class="${st.sub === s ? 'on' : ''}">${esc(s)}</button>`).join('')}</div></div>`;
     if (c.field === 'زبون') h += `<div class="field"><label for="ce-detail">اسم الزبون</label><input id="ce-detail" list="ce-dl" autocomplete="off"><datalist id="ce-dl">${D.clients.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`;
     if (c.field === 'بيع') h += `<div class="field"><label for="ce-detail">ماذا بعت؟</label><input id="ce-detail" list="ce-dl" autocomplete="off"><datalist id="ce-dl">${D.items.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`;
     if (c.field === 'عامل' && st.sub) {
@@ -2598,21 +2610,27 @@ function openCashEntry(kind, preset = {}){
     if ((c.field === 'زبون' || c.field === 'بيع') && !detail) return toast(c.field === 'زبون' ? 'اكتب اسم الزبون' : 'اكتب ما بعت', true);
     if (c.field === 'عامل' && !st.workerId) return toast('اختر العامل', true);
     const date = $s('#ce-date').value || S.boot.today;
-    if (st.kind === K_OUT && date === S.boot.today && amount > cashInfo().balance + 0.001)
-      return $s('#ce-warn').innerHTML = `<div class="notice warn">ممنوع: رصيد الصندوق (${money(cashInfo().balance)} دج) لا يكفي.</div>`;
-    const r = await api('cashAdd', { id: uid('K'), kind: st.kind, cat: st.cat, sub: st.sub, detail, workerId: st.workerId, month: st.month,
+    const avail = cashInfo().balance + (edit && !edit.late ? (edit.kind === K_OUT ? edit.amount : -edit.amount) : 0);
+    if (st.kind === K_OUT && (edit ? !edit.late : date === S.boot.today) && amount > avail + 0.001)
+      return $s('#ce-warn').innerHTML = `<div class="notice warn">ممنوع: رصيد الصندوق (${money(avail)} دج) لا يكفي.</div>`;
+    const r = await api(edit ? 'cashEdit' : 'cashAdd', { id: edit ? edit.id : uid('K'), kind: st.kind, cat: st.cat, sub: st.sub, detail, workerId: st.workerId, month: st.month,
       amount, note: $s('#ce-note').value.trim(), date, force: st.force }, e.currentTarget);
     if (!r.ok) {
       if (r.needConfirm) { st.force = true; $s('#ce-warn').innerHTML = `<div class="notice warn">${esc(r.error)}. اضغط الزر مرة أخرى إذا أصررت.</div>`; const b = $s('#ce-ok'); okBtn(); b.className = 'btn-danger'; return; }
       return $s('#ce-warn').innerHTML = `<div class="notice warn">${esc(r.error)}</div>`;
     }
     closeSheet();
-    toast(`سُجّل ${st.kind === K_IN ? 'المدخول' : 'المصروف'} ${money(amount)} دج`);
+    toast(edit ? 'حُفظ التعديل' : `سُجّل ${st.kind === K_IN ? 'المدخول' : 'المصروف'} ${money(amount)} دج`);
     if (c.field === 'عامل') { markStale(); C.days = {}; }
     await refreshCashInfo();
   };
   drawCats();
-  setTimeout(() => { const a = $s('#ce-amount'); if (a && st.cat) a.focus(); }, 250);
+  if (edit) {
+    $s('#ce-amount').value = edit.amount; $s('#ce-note').value = edit.note || '';
+    if ($s('#ce-detail')) $s('#ce-detail').value = edit.detail || '';
+    $s('#ce-date-t').style.display = 'none';
+  }
+  setTimeout(() => { const a = $s('#ce-amount'); if (a && st.cat && !edit) a.focus(); }, 250);
 }
 
 /** بعد أي حركة: نحدّث رصيد الصندوق وشاشته */
