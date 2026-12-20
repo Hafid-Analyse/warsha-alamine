@@ -836,6 +836,10 @@ main{padding-bottom:calc(120px + var(--safe-b))}
 .cl-btn.edit{color:#2F6FDB;border-color:color-mix(in srgb,#2F6FDB 40%,transparent)}
 .cl-btn.del{color:#E53935;border-color:color-mix(in srgb,#E53935 40%,transparent)}
 .cl-btn:active{transform:scale(.96)}
+.mv-acts{display:flex;gap:6px;flex:0 0 auto}
+.late-tag.fix{background:color-mix(in srgb,#E0A800 18%,transparent);color:#8a6500;margin:2px 0 4px}
+[data-theme="dark"] .late-tag.fix{color:#F2C230}
+.cl-count .cl-btn{flex:0 0 auto;padding:6px 10px;font-size:13px}
 </style>
 </head>
 <body>
@@ -2109,7 +2113,7 @@ async function workerDetail(id){
       ${(d.absHours || d.otHours || d.pieces.length) ? `<div class="dl-c">${d.absHours ? `<span class="hchip r">غياب <b class="num">${d.absHours}</b> سا</span>` : ''}${d.otHours ? `<span class="hchip g">إضافية <b class="num">${d.otHours}</b> سا</span>` : ''}${d.pieces.map(p => `<span class="pchip">${esc(p.name)} <b class="num">${p.qty}</b></span>`).join('')}</div>` : ''}</div></div>`).join('');
   const mvCls = t => t === 'منحة' ? 'g' : t === 'خصم' ? 'r' : 'y';
   const movs = X.movements.map(m => `<div class="list-item mvline ${mvCls(m.type)}"><div class="grow"><b><span class="mvt">${m.type}</span> ${dz(m.amount)}</b><small>${dateShort(m.date)}${m.note?' · '+esc(m.note):''}${m.over?' · <span style="color:#E53935">تجاوز الرصيد</span>':''}</small></div>
-      ${!closed?`<button class="btn-small" data-del="${esc(m.id)}">حذف</button>`:''}</div>`).join('');
+      ${!closed?`<div class="mv-acts"><button class="btn-small" data-medit="${esc(m.id)}">تعديل</button><button class="btn-small" data-del="${esc(m.id)}">حذف</button></div>`:''}</div>`).join('');
   const sh = openSheet(`<h3>${esc(X.worker.name)}</h3><div class="sub">${monthName(X.month)} · ${wageDesc(X.worker)}</div>
     ${X.summary ? breakdown(X.summary) : ''}
     ${cashInfo().started && X.summary ? `<div class="pay-box"><div><span>سُلّم من أجرة ${monthName(X.month)}</span><b class="num">${money(X.paid || 0)}</b> دج${X.summary.net - (X.paid || 0) > 0.5 ? ` · الباقي <b class="num">${money(X.summary.net - (X.paid || 0))}</b> دج` : (X.paid ? ' · ✓ سُلّمت كاملة' : '')}</div>
@@ -2121,6 +2125,11 @@ async function workerDetail(id){
     <button class="btn-ghost" id="wd-close">إغلاق</button>`);
   $('#wd-close',sh).onclick = closeSheet;
   if ($('#wd-mov',sh)) $('#wd-mov',sh).onclick = () => { closeSheet(); openMovement(X.worker); };
+  sh.querySelectorAll('[data-medit]').forEach(b => b.onclick = () => {
+    const m = X.movements.find(x => x.id === b.dataset.medit); if (!m) return;
+    closeSheet(true);
+    openMovEdit({ id: m.id, type: m.type, amount: m.amount, note: m.note, who: X.worker.name }, () => workerDetail(X.worker.id));
+  });
   if ($('#wd-pay',sh)) $('#wd-pay',sh).onclick = async () => { closeSheet(true); if (!C.cash || !C.cash[S.boot.today.slice(0,7)]) await refreshCashInfo(); openCashEntry('خرج', { cat:'E1', sub:'أجور', workerId:X.worker.id, month:X.month }); };
   // الحذف على مرحلتين داخل السطر نفسه: الضغطة الأولى تطلب التأكيد، والثانية تحذف
   sh.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
@@ -2128,12 +2137,13 @@ async function workerDetail(id){
     const box = document.createElement('div');
     box.className = 'del-confirm';
     box.innerHTML = `<span>حذف هذه الحركة؟</span><button class="btn-small red" data-yes>نعم، احذف</button><button class="btn-small" data-no>إلغاء</button>`;
-    b.replaceWith(box);
-    box.querySelector('[data-no]').onclick = () => box.replaceWith(b);
+    const acts = b.closest('.mv-acts') || b;
+    acts.style.display = 'none'; item.appendChild(box);
+    box.querySelector('[data-no]').onclick = () => { box.remove(); acts.style.display = ''; };
     box.querySelector('[data-yes]').onclick = async ev => {
       if ((X.cashLinks || []).includes(id)) {   // دفعة خرجت من الصندوق: يُحذف معها أثرها في الصندوق، أو يُمنع
         const r = await api('deleteMovement', { id }, ev.currentTarget);
-        if (!r.ok) { box.replaceWith(b); return toast(r.error, true); }
+        if (!r.ok) { box.remove(); acts.style.display = ''; return toast(r.error, true); }
         item.remove(); markStale(); toast('حُذفت الحركة وأثرها في الصندوق'); refreshCashInfo(); return;
       }
       item.remove();
@@ -2250,7 +2260,7 @@ async function doCount(){
   const d = r.data.diff;
   openSheet(`<h3>تم عدّ الصندوق</h3>
     <div class="count-res"><div><span>حسب التطبيق</span><b class="num">${money(r.data.expected)}</b></div><div><span>المعدود</span><b class="num">${money(v)}</b></div>
-      <div class="${d < 0 ? 'neg' : d > 0 ? 'pos' : 'zero'}"><span>الفارق</span><b class="num">${d > 0 ? '+' : ''}${money(d)}</b></div></div>
+      <div class="${d < 0 ? 'neg' : d > 0 ? 'pos' : 'zero'}"><span>الفارق</span><b><bdi dir="ltr">${d > 0 ? '+' : ''}${money(d)}</bdi></b></div></div>
     <div class="sub">${d === 0 ? 'الصندوق مطابق تمامًا.' : d < 0 ? 'ينقص الصندوق عن الحساب. إن تذكرت حركة نسيتها، سجّلها بتاريخها الحقيقي فيُبرَّر بها الفارق.' : 'يزيد الصندوق عن الحساب. إن تذكرت مدخولًا نسيته، سجّله بتاريخه الحقيقي.'}</div>
     <button class="btn-main" id="cr-ok">متابعة</button>`, sh => { $('#cr-ok', sh).onclick = () => closeSheet(); });
   renderCash(true);
@@ -2303,19 +2313,20 @@ function ledgerHtml(D, L){
   const filters = `<div class="cash-filters"><div class="seg mini" id="cf-kind">${[['','الكل'],[K_IN,'مداخيل'],[K_OUT,'مصاريف']].map(([k,l]) => `<button data-k="${k}" class="${CS.kind===k?'on':''}">${l}</button>`).join('')}</div>
     <select id="cf-cat" class="month-sel"><option value="">كل الفئات</option>${cats.map(c => `<option value="${c.id}" ${CS.cat===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
     <button class="btn-small" id="cash-print">${IC.print || ''}طباعة الدفتر</button></div>`;
-  const today = S.boot.today;
+  const lastAt = (D.info && D.info.lastCountAt) || '';
+  const editable = r => !lastAt || String(r.at) >= lastAt;
   const days = L.days.map(d => {
     const items = d.items.filter(filt).slice().reverse();
     const cnt = d.count && !CS.kind && !CS.cat ? d.count : null;
     if (!items.length && !cnt) return '';
     const cntHtml = cnt ? `<div class="cl-count ${cnt.diff < 0 ? 'neg' : cnt.diff > 0 ? 'pos' : 'zero'}">${IC.cash}<div class="grow"><b>عُدّ الصندوق: <span class="num">${money(cnt.counted)}</span></b>
-        <small>${cnt.diff === 0 ? 'مطابق' : `فارق <span class="num">${cnt.diff > 0 ? '+' : ''}${money(cnt.diff)}</span>${cnt.explained ? ` · بُرّر منه <span class="num">${money(Math.abs(cnt.explained))}</span> · الباقي <span class="num">${money(cnt.resid)}</span>` : ''}`} · ${esc(cnt.by)}</small></div></div>` : '';
+        ${cnt.first !== null && cnt.first !== undefined ? `<span class="late-tag fix">مصحَّح · كان <span class="num">${money(cnt.first)}</span> · ${esc(cnt.fixBy)}${cnt.fixNote ? ' · ' + esc(cnt.fixNote) : ''}</span>` : ''}<small>${cnt.diff === 0 ? 'مطابق' : `فارق <bdi dir="ltr" class="num">${cnt.diff > 0 ? '+' : ''}${money(cnt.diff)}</bdi>${cnt.explained ? ` · بُرّر منه <span class="num">${money(Math.abs(cnt.explained))}</span> · الباقي <bdi dir="ltr" class="num">${money(cnt.resid)}</bdi>` : ''}`} · ${esc(cnt.by)}</small></div>${cnt.at === lastAt ? `<button class="cl-btn edit" data-recount="1">${IC.edit}<span>تصحيح العدّ</span></button>` : ''}</div>` : '';
     return `<div class="cl-day"><div class="cl-dh"><b>${dateShort(d.date)}</b><small>${weekday(d.date)}</small>
         <span class="cl-sum">${d.inc ? `<span class="in">+ ${money(d.inc)}</span>` : ''}${d.out ? `<span class="out">− ${money(d.out)}</span>` : ''}</span></div>
       ${items.map(r => `<div class="cl-row ${r.kind === K_IN ? 'in' : 'out'}" data-row="${esc(r.id)}"><i class="cl-ic">${r.kind === K_IN ? '+' : '−'}</i>
         <div class="grow"><b>${esc(cashRowTitle(D, r))}</b><small>${cashRowSub(D, r)}</small>${r.late ? `<span class="late-tag">سُجّلت بعد العدّ</span>` : ''}</div>
         <div class="cl-amt"><b class="num">${r.kind === K_IN ? '+' : '−'} ${money(r.amount)}</b>${r.after !== null ? `<small>الرصيد <span class="num">${money(r.after)}</span></small>` : ''}
-        </div>${String(r.at).slice(0,10) === today && !r.link ? `<div class="cl-acts"><button class="cl-btn edit" data-cedit="${esc(r.id)}">${IC.edit || '✎'}<span>تعديل</span></button><button class="cl-btn del" data-cdel="${esc(r.id)}">${IC.trash || '✕'}<span>حذف</span></button></div>` : ''}</div>`).join('')}
+        </div>${editable(r) ? `<div class="cl-acts"><button class="cl-btn edit" data-cedit="${esc(r.id)}">${IC.edit || '✎'}<span>تعديل</span></button><button class="cl-btn del" data-cdel="${esc(r.id)}">${IC.trash || '✕'}<span>حذف</span></button></div>` : ''}</div>`).join('')}
       ${cntHtml}</div>`;
   }).join('');
   return filters + (days || `<div class="panel empty">لا توجد حركات في هذا الشهر بعد.</div>`)
@@ -2469,8 +2480,8 @@ function countsTable(L){
   if (!cs.length) return '<div class="empty">لا عدّ في هذا الشهر.</div>';
   return `<div class="ct"><div class="ct-h"><span>اليوم</span><span>المعدود</span><span>الفارق</span><span>بعد التبرير</span><span>من عدّ</span></div>
     ${cs.map(c => `<div><span>${dateShort(c.date)}</span><span class="num">${money(c.counted)}</span>
-      <span class="num ${c.diff < 0 ? 'neg' : c.diff > 0 ? 'pos' : ''}">${c.diff > 0 ? '+' : ''}${money(c.diff)}</span>
-      <span class="num ${c.resid < 0 ? 'neg' : c.resid > 0 ? 'pos' : ''}">${c.resid > 0 ? '+' : ''}${money(c.resid)}</span><span>${esc(c.by)}</span></div>`).join('')}</div>`;
+      <bdi dir="ltr" class="num ${c.diff < 0 ? 'neg' : c.diff > 0 ? 'pos' : ''}">${c.diff > 0 ? '+' : ''}${money(c.diff)}</bdi>
+      <bdi dir="ltr" class="num ${c.resid < 0 ? 'neg' : c.resid > 0 ? 'pos' : ''}">${c.resid > 0 ? '+' : ''}${money(c.resid)}</bdi><span>${esc(c.by)}</span></div>`).join('')}</div>`;
 }
 
 /* ─── الفئات ─── */
@@ -2515,18 +2526,26 @@ function bindCashBody(D, L){
   body.querySelectorAll('[data-newcat]').forEach(b => b.onclick = () => catForm(D, null, b.dataset.newcat));
   body.querySelectorAll('[data-cat]').forEach(el => el.onclick = () => catForm(D, D.cats.find(c => c.id === el.dataset.cat)));
   body.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { const [w, m] = b.dataset.pay.split('|'); openCashEntry(K_OUT, { cat:'E1', sub:'أجور', workerId:w, month:m }); });
-  body.querySelectorAll('[data-cedit]').forEach(b => b.onclick = e => { e.stopPropagation(); const r = D.rows.find(x => x.id === b.dataset.cedit); if (r) openCashEntry(r.kind, {}, r); });
+  body.querySelectorAll('[data-cedit]').forEach(b => b.onclick = e => {
+    e.stopPropagation(); const r = D.rows.find(x => x.id === b.dataset.cedit); if (!r) return;
+    if (r.link) openMovEdit({ id: r.id, viaCash: true, type: 'دفعة', amount: r.amount, note: '', who: D.names[r.workerId] || '' });
+    else openCashEntry(r.kind, {}, r);
+  });
+  if (body.querySelector('[data-recount]')) body.querySelector('[data-recount]').onclick = () => openRecount(D);
   body.querySelectorAll('[data-cdel]').forEach(b => b.onclick = e => {
     e.stopPropagation();
     const acts = b.closest('.cl-acts');
     const box = document.createElement('div'); box.className = 'del-confirm';
-    box.innerHTML = `<span>حذف هذه الحركة؟</span><button class="btn-small red" data-yes>نعم، احذف</button><button class="btn-small" data-no>إلغاء</button>`;
+    const rr = D.rows.find(x => x.id === b.dataset.cdel);
+    box.innerHTML = `<span>${rr && rr.link ? 'حذف هذه الدفعة؟ تُحذف من حساب العامل أيضًا' : 'حذف هذه الحركة؟'}</span><button class="btn-small red" data-yes>نعم، احذف</button><button class="btn-small" data-no>إلغاء</button>`;
     b.closest('.cl-row').appendChild(box); acts.style.display = 'none';
     box.querySelector('[data-no]').onclick = () => { box.remove(); acts.style.display = ''; };
     box.querySelector('[data-yes]').onclick = async ev => {
       const r = await api('cashDelete', { id: b.dataset.cdel }, ev.currentTarget);
       if (!r.ok) return toast(r.error, true);
-      S.boot.cash = r.data.info; toast('حُذفت الحركة'); renderCash(true);
+      if (r.data.info) S.boot.cash = r.data.info;
+      if (rr && rr.link) { markStale(); C.days = {}; }
+      toast('حُذفت الحركة'); renderCash(true);
     };
   });
 }
@@ -2634,6 +2653,55 @@ function openCashEntry(kind, preset = {}, edit = null){
     $s('#ce-date-t').style.display = 'none';
   }
   setTimeout(() => { const a = $s('#ce-amount'); if (a && st.cat && !edit) a.focus(); }, 250);
+}
+
+/** تعديل حركة عامل (دفعة، منحة، خصم): المبلغ والملاحظة. الدفعة المرتبطة بالصندوق تتعدل فيه معها */
+function openMovEdit(m, after){
+  let force = false;
+  const sh = openSheet(`<h3>تعديل ${esc(m.type)}</h3><div class="sub">${esc(m.who || '')}</div>
+    <div class="field"><label for="me-amount">المبلغ (دج)</label><input id="me-amount" class="num ce-amount" inputmode="decimal" value="${m.amount}"></div>
+    <div class="field"><label for="me-note">${m.viaCash ? 'ملاحظة (اتركها فارغة لتبقى كما هي)' : 'ملاحظة'}</label><input id="me-note" value="${esc(m.note || '')}"></div>
+    <div id="me-warn"></div>
+    <div class="actions"><button class="btn-main" id="me-ok">حفظ التعديل</button><button class="btn-ghost" id="me-x">إلغاء</button></div>`);
+  $('#me-x', sh).onclick = () => closeSheet();
+  $('#me-amount', sh).oninput = () => { force = false; $('#me-warn', sh).innerHTML = ''; $('#me-ok', sh).className = 'btn-main'; $('#me-ok', sh).textContent = 'حفظ التعديل'; };
+  $('#me-ok', sh).onclick = async e => {
+    const amount = parseFloat(($('#me-amount', sh).value || '').replace(',', '.'));
+    if (!(amount > 0)) return toast('اكتب المبلغ', true);
+    const nv = $('#me-note', sh).value.trim();
+    const data = { id: m.id, amount, force };
+    if (!m.viaCash || nv) data.note = nv;
+    const r = await api(m.viaCash ? 'cashEdit' : 'editMovement', data, e.currentTarget);
+    if (!r.ok) {
+      if (r.needConfirm) { force = true; $('#me-warn', sh).innerHTML = `<div class="notice warn">${esc(r.error)}. اضغط الزر مرة أخرى إذا أصررت.</div>`; $('#me-ok', sh).className = 'btn-danger'; $('#me-ok', sh).textContent = 'تأكيد رغم التجاوز'; return; }
+      return $('#me-warn', sh).innerHTML = `<div class="notice warn">${esc(r.error)}</div>`;
+    }
+    closeSheet(); toast('حُفظ التعديل');
+    markStale(); C.days = {};
+    if (r.data && r.data.info) S.boot.cash = r.data.info;
+    await refreshCashInfo();
+    if (after) after();
+  };
+}
+
+/** تصحيح آخر عدّ: يبقى المبلغ الأول مسجلًا مع اسم من صحّح */
+function openRecount(D){
+  const last = D.counts.find(c => c.at === D.info.lastCountAt);
+  if (!last) return;
+  const sh = openSheet(`<h3>تصحيح العدّ</h3><div class="sub">عدّ ${dateShort(last.date)}: كُتب <b>${dz(last.counted)}</b>. يبقى هذا المبلغ مسجلًا بجانب التصحيح.</div>
+    <div class="field"><label for="rc-amount">المبلغ الصحيح المعدود (دج)</label><input id="rc-amount" class="num ce-amount" inputmode="decimal"></div>
+    <div class="field"><label for="rc-note">سبب التصحيح (اختياري)</label><input id="rc-note" placeholder="مثال: خطأ في الكتابة"></div>
+    <div id="rc-warn"></div>
+    <div class="actions"><button class="btn-main" id="rc-ok">حفظ التصحيح</button><button class="btn-ghost" id="rc-x">إلغاء</button></div>`);
+  $('#rc-x', sh).onclick = () => closeSheet();
+  $('#rc-ok', sh).onclick = async e => {
+    const v = parseFloat(($('#rc-amount', sh).value || '').replace(',', '.'));
+    if (!(v >= 0)) return toast('اكتب المبلغ', true);
+    const r = await api('cashRecount', { counted: v, note: $('#rc-note', sh).value.trim() }, e.currentTarget);
+    if (!r.ok) return $('#rc-warn', sh).innerHTML = `<div class="notice warn">${esc(r.error)}</div>`;
+    S.boot.cash = r.data.info; closeSheet(); toast('صُحّح العدّ'); renderCash(true);
+  };
+  setTimeout(() => { const a = $('#rc-amount', sh); if (a) a.focus(); }, 250);
 }
 
 /** بعد أي حركة: نحدّث رصيد الصندوق وشاشته */
