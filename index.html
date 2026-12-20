@@ -2195,7 +2195,10 @@ function drawCash(D){
       <div class="cc-h">${IC.cash}<div><b>عُدّ الصندوق قبل أول حركة اليوم</b><small>اكتب المبلغ الموجود فعلًا في الصندوق. يحسب التطبيق الفارق ويسجّله باسمك.</small></div></div>
       <div class="cc-row"><input id="cc-amount" class="num" inputmode="decimal" placeholder="المبلغ المعدود"><button class="btn-main" id="cc-ok">تم عدّ الصندوق</button></div></div>`;
   html += `<div class="cash-acts"><button class="ca in" id="ca-in"><i>+</i><span>مدخول</span></button><button class="ca out" id="ca-out"><i>−</i><span>مصروف</span></button></div>`;
-  html += `<div class="seg cash-seg" id="cash-view">${[['ledger','الدفتر'],['reports','التقارير'],['cats','الفئات']].map(([k,l]) => `<button data-v="${k}" class="${CS.view===k?'on':''}">${l}</button>`).join('')}</div>`;
+  // التقارير للمدير فقط
+  const views = isMgr() ? [['ledger','الدفتر'],['reports','التقارير'],['cats','الفئات']] : [['ledger','الدفتر'],['cats','الفئات']];
+  if (!views.find(v => v[0] === CS.view)) CS.view = 'ledger';
+  html += `<div class="seg cash-seg" id="cash-view">${views.map(([k,l]) => `<button data-v="${k}" class="${CS.view===k?'on':''}">${l}</button>`).join('')}</div>`;
   html += `<div id="cash-body"></div>`;
   main.innerHTML = html;
   $('#ca-in').onclick = () => openCashEntry(K_IN);
