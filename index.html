@@ -47,7 +47,7 @@
   --shadow:0 10px 24px -14px rgba(0,0,0,.7);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;font-size:16px;line-height:1.55;transition:background .25s}
+html,body{overflow-x:hidden;max-width:100%;margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;font-size:16px;line-height:1.55;transition:background .25s}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -733,7 +733,9 @@ main{padding-bottom:calc(120px + var(--safe-b))}
 .cc-h{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
 .cc-h svg{width:30px;height:30px;color:#B88400;flex:0 0 auto}
 .cc-h b{display:block;font-size:16px}.cc-h small{color:var(--muted);font-size:13px}
-.cc-row{display:flex;gap:10px}.cc-row input{flex:1;font-size:20px;font-weight:700;text-align:center}.cc-row .btn-main{width:auto;flex:0 0 auto;padding-inline:18px}
+.cc-row{display:flex;gap:8px;min-width:0}
+.cc-row input{flex:1 1 0;min-width:0;width:100%;font-size:19px;font-weight:700;text-align:center;border:1px solid var(--line);border-radius:14px;padding:10px 8px;background:var(--card)}
+.cc-row .btn-main{width:auto;flex:0 0 auto;padding:10px 14px;font-size:15px;white-space:nowrap}
 .cash-acts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 .ca{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:18px;padding:15px 10px;font-size:17px;font-weight:800;font-family:inherit;cursor:pointer;
   border:1.5px solid;transition:transform .12s ease,box-shadow .2s ease}
