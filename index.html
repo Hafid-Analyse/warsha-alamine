@@ -941,6 +941,10 @@ main{padding-bottom:calc(120px + var(--safe-b))}
 .lk-w{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--r-md);background:var(--card-2);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:14px;font-weight:600;text-align:start;min-width:0}
 .lk-w span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lk-w .av,.lk-w [class*="avatar"]{width:34px;height:34px;font-size:15px;flex:none}
+.lk-note{background:var(--card-2);border-radius:var(--r-md);padding:12px 14px;margin-bottom:14px;font-size:15px;line-height:1.7}
+.lk-note span{color:var(--muted);font-size:13px}
+.lk-closed::before{background:linear-gradient(90deg,#F2B705,color-mix(in srgb,#F2B705 35%,transparent))}
+.lk-closed .lk-ic{background:color-mix(in srgb,#F2B705 18%,transparent);color:#B88A00}
 </style>
 </head>
 <body>
@@ -1121,6 +1125,7 @@ async function afterDrain(){
   if (Q.lastBoot) { saveBoot(Q.lastBoot); Q.lastBoot = null; }
   markStale();
   // تحديث صامت للشاشة الحالية
+  purgeDoneDrafts();
   if (S.tab === 'day' && !S.dirty && S.date) { const r = await rawApi('dayBundle', { date:S.date }); if (r.ok && !S.dirty && S.tab === 'day' && S.date === r.data.day.date && !Q.items.length) { saveBoot(r.data.boot); C.days[S.date] = r.data.day; S.day = clone(r.data.day); dayHead(); drawDay(); persistCache(); } }
   else if (S.tab === 'month') renderMonth(true);
   else if (S.tab === 'dash') renderDash(true);
@@ -1416,7 +1421,8 @@ function renderShell(){
   </nav>`;
   $('nav.tabs [data-menu]').onclick = openMenu;
   curveCur = null;
-  document.querySelectorAll('nav.tabs button[data-tab]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav.tabs button[data-tab]').forEach(b => b.onclick = async () => {
+    if (b.dataset.tab !== 'day' && !(await leaveEdit())) return;
     if (b.dataset.tab !== 'day') S.dirty = false;
     goTab(b.dataset.tab);
   });
@@ -1543,8 +1549,8 @@ function dayHead(){
   head({ title: dateLong(S.date), sub: 'تقرير اليوم · ' + dObj(S.date).getUTCFullYear(), ring: monthProgress(),
     extra:`<div class="daynav"><button class="icon-btn" id="d-prev" aria-label="اليوم السابق">${IC.right}</button><button class="icon-btn" id="d-cal" aria-label="التقويم">${IC.cal}</button><button class="icon-btn" id="d-next" aria-label="اليوم التالي">${IC.left}</button></div>` });
   $('#d-prev').onclick = () => moveDay(-1);
-  $('#d-cal').onclick = () => openCalendar(S.date.slice(0,7), S.date);
-  const ht = $('#head .head-title'); ht.classList.add('tap'); ht.onclick = () => openCalendar(S.date.slice(0,7), S.date);
+  $('#d-cal').onclick = async () => { if (await leaveEdit()) openCalendar(S.date.slice(0,7), S.date); };
+  const ht = $('#head .head-title'); ht.classList.add('tap'); ht.onclick = async () => { if (await leaveEdit()) openCalendar(S.date.slice(0,7), S.date); };
   $('#d-next').onclick = () => moveDay(1);
 }
 
@@ -1580,7 +1586,9 @@ async function renderDay(){
   if (!S.date) S.date = S.boot.nextDay;
   dayHead();
   const date = S.date;
-  const cached = C.days[date], draft = getDraft(date);
+  const cached = C.days[date];
+  if (isDone(cached)) dropDraft(date);
+  const draft = getDraft(date);
   if (draft) { S.day = clone(draft); S.dirty = true; drawDay(); }
   else if (cached) { S.day = clone(cached); S.dirty = false; drawDay(); }
   else if (date === S.boot.nextDay || localAccess(date).ok) { S.day = buildLocalDay(date); S.dirty = false; drawDay(); }
@@ -1592,7 +1600,7 @@ async function renderDay(){
   saveBoot(r.data.boot);
   C.days[date] = r.data.day; persistCache();
   const dr = getDraft(date);
-  if (dr && !r.data.day.canEdit) { dropDraft(date); S.dirty = false; }          // لم يعد اليوم قابلًا للتعديل (شهر مغلق مثلًا)
+  if (dr && (!r.data.day.canEdit || isDone(r.data.day))) { dropDraft(date); S.dirty = false; if (S.unlock !== date) { S.day = clone(r.data.day); dayHead(); drawDay(); return; } }          // لم يعد اليوم قابلًا للتعديل (شهر مغلق مثلًا)
   else if (dr) { S.day = mergeDraft(dr, r.data.day); S.dirty = true; saveDraft(); dayHead(); drawDay(); return; }
   else if (S.dirty) return;
   S.day = clone(r.data.day);
@@ -1601,7 +1609,15 @@ async function renderDay(){
 
 function skeleton(){ return `<div class="cards">${'<div class="wcard" style="height:170px;opacity:.55"></div>'.repeat(3)}</div>`; }
 
-function moveDay(n){
+/** قبل مغادرة يوم محفوظ فيه تعديل لم يُحفظ: إما الرجوع للحفظ أو إهمال التعديل */
+async function leaveEdit(){
+  if (!editingDone()) return true;
+  const ok = await confirmBox('التعديل لم يُحفظ', 'إن خرجت الآن يُهمل التعديل ويبقى التقرير كما حُفظ آخر مرة. للاحتفاظ به ارجع واضغط «حفظ التعديلات».', 'إهمال التعديل والخروج', true);
+  if (ok) { S.dirty = false; S.unlock = null; if (C.days[S.day.date]) S.day = clone(C.days[S.day.date]); }
+  return ok;
+}
+async function moveDay(n){
+  if (!(await leaveEdit())) return;
   let d = addDays(S.date, n), g = 0;
   while (isOff(d) && g++ < 7) d = addDays(d, n);
   if (d > S.boot.today) return toast('لا يمكن فتح يوم لم يأتِ بعد');
@@ -1614,15 +1630,15 @@ function drawDay(){
   const pend = b.pendingDays.filter(x => x !== D.date);
   if (S.unlock && S.unlock !== D.date) S.unlock = null;
   // التقرير المحفوظ يُفتح مقفلًا: لا بطاقات ولا أسماء حتى يُضغط "فتح التقرير للتعديل"
-  const locked = D.dayStatus === 'محفوظ' && !S.dirty && S.unlock !== D.date && !D.isOffDay;
-  const editingSaved = D.dayStatus === 'محفوظ' && !locked;
+  const locked = isDone(D) && S.unlock !== D.date && !D.isOffDay;
+  const editingSaved = isDone(D) && !locked;
   let top = '';
   if (D.isOffDay) top += `<div class="notice info">يوم ${esc(b.settings.offDay)} عطلة أسبوعية، لا يُطلب فيه تقرير.</div>`;
   if (D.blockedBy) top += `<div class="notice warn"><span>املأ أولًا تقرير ${dateLong(D.blockedBy)}</span><button class="btn-small red" id="go-block">افتح ${dateShort(D.blockedBy)}</button></div>`;
   else if (!D.canEdit && D.reason && !D.isOffDay) top += `<div class="notice warn">${esc(D.reason)}</div>`;
   if (!D.blockedBy && pend.length && pend[0] < D.date) top += `<div class="notice warn"><span>أيام بلا تقرير: ${pend.length}</span><button class="btn-small red" id="go-pend">افتح ${dateShort(pend[0])}</button></div>`;
-  if (editingSaved) top += `<div class="notice edit-saved"><span>${IC.edit}أنت تعدّل تقريرًا محفوظًا${D.savedBy?' (حفظه '+esc(D.savedBy)+')':''}.</span><button class="btn-small" id="lk-cancel">إلغاء</button></div>`;
-  if (D.dayStatus === 'مغلقة') top += `<div class="notice info"><span>سُجّل هذا اليوم: الورشة مغلقة، يومًا بلا أجر لجميع العمال.${D.dayNote?'<br><b>السبب: '+esc(D.dayNote)+'</b>':''}${D.canEdit?' لتغييره املأ التقرير واحفظه.':''}</span></div>`;
+  if (editingSaved) top += `<div class="notice edit-saved"><span>${IC.edit}${D.dayStatus === 'مغلقة' ? 'أنت تعدّل يومًا سُجّل مغلقًا' : 'أنت تعدّل تقريرًا محفوظًا'}${D.savedBy?' (سجّله '+esc(D.savedBy)+')':''}.</span><button class="btn-small" id="lk-cancel">إلغاء</button></div>`;
+  if (D.dayStatus === 'مغلقة' && editingSaved) top += `<div class="notice info"><span>سُجّل هذا اليوم: الورشة مغلقة، يومًا بلا أجر لجميع العمال.${D.dayNote?'<br><b>السبب: '+esc(D.dayNote)+'</b>':''}${D.canEdit?' لتغييره املأ التقرير واحفظه.':''}</span></div>`;
   if (D.isOffDay) { main.innerHTML = top; return; }
 
   D.workers = ordered(D.workers, 'workers');
@@ -1668,13 +1684,19 @@ function drawDay(){
   if ($('#lk-mov')) $('#lk-mov').onclick = () => pickWorkerForMov(D);
   if ($('#lk-cancel')) $('#lk-cancel').onclick = async () => {
     if (S.dirty && !(await confirmBox('إلغاء التعديل؟', 'تُهمل التغييرات ويرجع التقرير كما حُفظ آخر مرة.', 'إلغاء التعديل', true))) return;
-    dropDraft(D.date); S.dirty = false; S.unlock = null;
+    S.dirty = false; S.unlock = null;
     S.day = C.days[D.date] ? clone(C.days[D.date]) : S.day; drawDay();
   };
   bindCards(main);
 }
 
 function lockedDayHtml(D){
+  const openB = D.canEdit ? `<button class="btn-main lk-open" id="lk-open">${IC.edit}فتح ${D.dayStatus === 'مغلقة' ? 'اليوم' : 'التقرير'} للتعديل</button>` : '';
+  const movB = `<button class="tile full lk-mov" id="lk-mov">${IC.money}<span>دفعة · منحة · خصم لعامل</span></button>`;
+  if (D.dayStatus === 'مغلقة') return `<section class="lock-day lk-closed">
+    <div class="lk-head"><span class="lk-ic">${IC.lock}</span><div class="lk-t"><b>الورشة كانت مغلقة</b><span>${dateLong(D.date)}${D.savedBy?' · سجّله '+esc(D.savedBy):''}</span></div></div>
+    <div class="lk-note">${D.dayNote ? 'السبب: <b>' + esc(D.dayNote) + '</b>' : 'لم يُكتب سبب.'}<br><span>يوم بلا أجر لجميع العمال.</span></div>
+    ${openB}</section>${movB}`;
   const W = D.workers;
   const pres = W.filter(w => w.status !== 'غائب').length, abs = W.length - pres;
   const pd = W.filter(w => w.status === 'بالقطع').length;
@@ -1688,9 +1710,8 @@ function lockedDayHtml(D){
       ${st(pres, 'حاضر', 'g')}${st(abs, 'غائب', abs ? 'r' : '')}${st(money(pcs), 'قطعة')}
       ${st(ab, 'ساعات غياب', ab ? 'r' : '')}${st(ot, 'ساعات إضافية', ot ? 'g' : '')}${st(pd, 'يوم بالقطع')}
     </div>
-    ${D.canEdit ? `<button class="btn-main lk-open" id="lk-open">${IC.edit}فتح التقرير للتعديل</button>` : ''}
-  </section>
-  <button class="tile full lk-mov" id="lk-mov">${IC.money}<span>دفعة · منحة · خصم لعامل</span></button>`;
+    ${openB}
+  </section>${movB}`;
 }
 
 /** من اليوم المقفل: اختيار العامل ثم فتح نافذة الحركة المعتادة */
@@ -1810,9 +1831,17 @@ function openPieces(i){
 /** بعد الحفظ المحلي: نحدّث الأيام الناقصة وننتقل فورًا */
 /* المسودة: ما يُكتب في تقرير اليوم يُحفظ في الهاتف مع كل لمسة حتى يُضغط "حفظ" */
 const drafts = () => LS.get('wa_drafts', {});
+const isDone = d => !!d && (d.dayStatus === 'محفوظ' || d.dayStatus === 'مغلقة');
+/** تعديل جارٍ على يوم محفوظ ولم يُحفظ */
+const editingDone = () => S.tab === 'day' && S.day && isDone(S.day) && S.unlock === S.day.date && S.dirty;
 function saveDraft(){
-  if (!S.day || !S.day.canEdit) return;
+  if (!S.day || !S.day.canEdit || isDone(S.day)) return;
   const d = drafts(); d[S.day.date] = { day: clone(S.day), at: Date.now() }; LS.set('wa_drafts', d);
+}
+function purgeDoneDrafts(){
+  const d = drafts(); let ch = false;
+  for (const k in d) if (isDone(C.days[k])) { delete d[k]; ch = true; }
+  if (ch) LS.set('wa_drafts', d);
 }
 function dropDraft(date){ const d = drafts(); if (d[date]) { delete d[date]; LS.set('wa_drafts', d); } }
 function getDraft(date){ const x = drafts()[date]; return x ? x.day : null; }
