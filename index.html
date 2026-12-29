@@ -914,6 +914,33 @@ main{padding-bottom:calc(120px + var(--safe-b))}
   nav.tabs .tabs-in button.on::after{top:30px}
   nav.tabs .nav-fab{width:48px;height:48px}
 }
+
+/* اليوم المحفوظ المقفل */
+.lock-day{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:16px;margin-bottom:12px;animation:lkIn .35s cubic-bezier(.2,.8,.2,1)}
+.lock-day::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,#17996A,color-mix(in srgb,#17996A 35%,transparent))}
+@keyframes lkIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lk-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.lk-ic{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,#17996A 14%,transparent);color:#17996A}
+.lk-ic svg{width:24px;height:24px}
+.lk-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lk-t b{font-size:17px}
+.lk-t span{font-size:13px;color:var(--muted)}
+.lk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.lk-st{background:var(--card-2);border-radius:var(--r-md);padding:10px 6px;text-align:center;display:flex;flex-direction:column;gap:2px;min-width:0}
+.lk-st b{font-size:21px;font-weight:700;line-height:1.2}
+.lk-st span{font-size:12px;color:var(--muted)}
+.lk-st.g b{color:#17996A}
+.lk-st.r b{color:#E53935}
+.lk-open{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+.lk-open svg{width:18px;height:18px}
+.lk-mov{width:100%;margin-bottom:12px}
+.notice.edit-saved{background:color-mix(in srgb,#F2B705 16%,var(--card));color:inherit;border:1px solid color-mix(in srgb,#F2B705 55%,transparent)}
+.notice.edit-saved span{display:flex;align-items:center;gap:8px}
+.notice.edit-saved svg{width:17px;height:17px;flex:none}
+.lk-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px;max-height:52vh;overflow:auto}
+.lk-w{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--r-md);background:var(--card-2);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:14px;font-weight:600;text-align:start;min-width:0}
+.lk-w span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk-w .av,.lk-w [class*="avatar"]{width:34px;height:34px;font-size:15px;flex:none}
 </style>
 </head>
 <body>
@@ -961,6 +988,7 @@ const IC = {
   install:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg>',
   sync:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>',
   warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.6"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor"/></svg>',
   ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
 };
 
@@ -1445,7 +1473,7 @@ window.addEventListener('resize', () => { curveCur = null; moveInd(); });
 
 function goTab(tab, fromPop){
   if (!fromPop && history.state && history.state.wa && (history.state.tab !== tab || history.state.mode !== S.mode)) history.pushState({ wa:1, tab, mode:S.mode }, '');
-  S.tab = tab;
+  S.tab = tab; if (tab !== 'day') S.unlock = null;
   const navTab = tab === 'print' ? 'month' : tab;
   document.querySelectorAll('nav.tabs button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === navTab));
   moveInd();
@@ -1584,12 +1612,16 @@ function moveDay(n){
 function drawDay(){
   const D = S.day, main = $('#main'), b = S.boot;
   const pend = b.pendingDays.filter(x => x !== D.date);
+  if (S.unlock && S.unlock !== D.date) S.unlock = null;
+  // التقرير المحفوظ يُفتح مقفلًا: لا بطاقات ولا أسماء حتى يُضغط "فتح التقرير للتعديل"
+  const locked = D.dayStatus === 'محفوظ' && !S.dirty && S.unlock !== D.date && !D.isOffDay;
+  const editingSaved = D.dayStatus === 'محفوظ' && !locked;
   let top = '';
   if (D.isOffDay) top += `<div class="notice info">يوم ${esc(b.settings.offDay)} عطلة أسبوعية، لا يُطلب فيه تقرير.</div>`;
   if (D.blockedBy) top += `<div class="notice warn"><span>املأ أولًا تقرير ${dateLong(D.blockedBy)}</span><button class="btn-small red" id="go-block">افتح ${dateShort(D.blockedBy)}</button></div>`;
   else if (!D.canEdit && D.reason && !D.isOffDay) top += `<div class="notice warn">${esc(D.reason)}</div>`;
   if (!D.blockedBy && pend.length && pend[0] < D.date) top += `<div class="notice warn"><span>أيام بلا تقرير: ${pend.length}</span><button class="btn-small red" id="go-pend">افتح ${dateShort(pend[0])}</button></div>`;
-  if (D.dayStatus === 'محفوظ') top += `<div class="notice ok">التقرير محفوظ${D.savedBy?' بواسطة '+esc(D.savedBy):''}.${D.canEdit?' يمكنك تعديله ثم الحفظ من جديد.':''}</div>`;
+  if (editingSaved) top += `<div class="notice edit-saved"><span>${IC.edit}أنت تعدّل تقريرًا محفوظًا${D.savedBy?' (حفظه '+esc(D.savedBy)+')':''}.</span><button class="btn-small" id="lk-cancel">إلغاء</button></div>`;
   if (D.dayStatus === 'مغلقة') top += `<div class="notice info"><span>سُجّل هذا اليوم: الورشة مغلقة، يومًا بلا أجر لجميع العمال.${D.dayNote?'<br><b>السبب: '+esc(D.dayNote)+'</b>':''}${D.canEdit?' لتغييره املأ التقرير واحفظه.':''}</span></div>`;
   if (D.isOffDay) { main.innerHTML = top; return; }
 
@@ -1601,7 +1633,8 @@ function drawDay(){
   const editBar = lookEdit ? `<div class="actions day-actions">
       <button class="btn-main" id="save-day" ${D.workers.length?'':'disabled'}>${D.dayStatus==='محفوظ'?'حفظ التعديلات':'حفظ تقرير اليوم'}</button>
       <button class="btn-ghost" id="close-day">الورشة مغلقة اليوم</button></div>` : '';
-  main.innerHTML = top + `<div id="draft-bar"></div><div class="section-h"><h2>العمال</h2>${D.workers.length > 1 ? `<button class="ro-mini" id="ro-day" aria-label="ترتيب العمال">${IC.grip}ترتيب</button>` : ''}<span class="ptag ${presentN<D.workers.length?'some':''}" id="present-tag">${presentN} حاضر من ${D.workers.length}</span></div>` + cards + editBar;
+  if (locked) main.innerHTML = top + lockedDayHtml(D);
+  else main.innerHTML = top + `<div id="draft-bar"></div><div class="section-h"><h2>العمال</h2>${D.workers.length > 1 ? `<button class="ro-mini" id="ro-day" aria-label="ترتيب العمال">${IC.grip}ترتيب</button>` : ''}<span class="ptag ${presentN<D.workers.length?'some':''}" id="present-tag">${presentN} حاضر من ${D.workers.length}</span></div>` + cards + editBar;
 
   if ($('#go-block')) $('#go-block').onclick = () => { S.date = D.blockedBy; renderDay(); };
   if (main._stop) { main.removeEventListener('pointerdown', main._stop, true); main.removeEventListener('click', main._stop, true); main._stop = null; }
@@ -1631,7 +1664,44 @@ function drawDay(){
   if ($('#save-day')) $('#save-day').onclick = saveDay;
   if ($('#ro-day')) $('#ro-day').onclick = () => reorderWorkers(() => { dayHead(); drawDay(); });
   if ($('#close-day')) $('#close-day').onclick = closeDayFlow;
+  if ($('#lk-open')) $('#lk-open').onclick = () => { S.unlock = D.date; drawDay(); };
+  if ($('#lk-mov')) $('#lk-mov').onclick = () => pickWorkerForMov(D);
+  if ($('#lk-cancel')) $('#lk-cancel').onclick = async () => {
+    if (S.dirty && !(await confirmBox('إلغاء التعديل؟', 'تُهمل التغييرات ويرجع التقرير كما حُفظ آخر مرة.', 'إلغاء التعديل', true))) return;
+    dropDraft(D.date); S.dirty = false; S.unlock = null;
+    S.day = C.days[D.date] ? clone(C.days[D.date]) : S.day; drawDay();
+  };
   bindCards(main);
+}
+
+function lockedDayHtml(D){
+  const W = D.workers;
+  const pres = W.filter(w => w.status !== 'غائب').length, abs = W.length - pres;
+  const pd = W.filter(w => w.status === 'بالقطع').length;
+  const r2 = v => Math.round(v * 100) / 100;
+  const ab = r2(W.reduce((a,w) => a + (+w.absHours||0), 0)), ot = r2(W.reduce((a,w) => a + (+w.otHours||0), 0));
+  const pcs = W.reduce((a,w) => a + w.pieceItems.reduce((t,p) => t + (+p.qty||0), 0), 0);
+  const st = (v, l, c) => `<div class="lk-st ${c||''}"><b class="num">${v}</b><span>${l}</span></div>`;
+  return `<section class="lock-day">
+    <div class="lk-head"><span class="lk-ic">${IC.lock}</span><div class="lk-t"><b>التقرير محفوظ</b><span>${dateLong(D.date)}${D.savedBy?' · حفظه '+esc(D.savedBy):''}</span></div></div>
+    <div class="lk-grid">
+      ${st(pres, 'حاضر', 'g')}${st(abs, 'غائب', abs ? 'r' : '')}${st(money(pcs), 'قطعة')}
+      ${st(ab, 'ساعات غياب', ab ? 'r' : '')}${st(ot, 'ساعات إضافية', ot ? 'g' : '')}${st(pd, 'يوم بالقطع')}
+    </div>
+    ${D.canEdit ? `<button class="btn-main lk-open" id="lk-open">${IC.edit}فتح التقرير للتعديل</button>` : ''}
+  </section>
+  <button class="tile full lk-mov" id="lk-mov">${IC.money}<span>دفعة · منحة · خصم لعامل</span></button>`;
+}
+
+/** من اليوم المقفل: اختيار العامل ثم فتح نافذة الحركة المعتادة */
+function pickWorkerForMov(D){
+  const ws = ordered(D.workers, 'workers');
+  openSheet(`<h3>دفعة · منحة · خصم</h3><div class="sub">اختر العامل</div>
+    <div class="lk-pick">${ws.map(w => `<button class="lk-w" data-pw="${esc(w.id)}">${avatar(w.name, w.id)}<span>${esc(w.name)}</span></button>`).join('')}</div>
+    <div class="actions"><button class="btn-ghost" id="pw-x">رجوع</button></div>`, sh => {
+    sh.querySelectorAll('[data-pw]').forEach(b => b.onclick = () => { const w = D.workers.find(x => x.id === b.dataset.pw); closeSheet(true); if (w) openMovement(w); });
+    $('#pw-x', sh).onclick = () => closeSheet();
+  });
 }
 
 function workerCard(w, i, edit){
@@ -1786,6 +1856,7 @@ function saveDay(){
   for (const w of D.workers) if (w.status === 'حاضر' && w.hours && w.absHours >= w.hours) return toast(w.name + ': ساعات الغياب يوم كامل، سجّله غائبًا', true);
   const rows = D.workers.map(w => ({ workerId:w.id, status:w.status, absHours:w.absHours, otHours:w.otHours, pieceItems:w.pieceItems }));
   const stay = D.dayStatus === 'محفوظ';
+  S.unlock = null;
   const saved = clone(D); saved.dayStatus = 'محفوظ'; saved.savedBy = S.user.name; saved.local = true;
   C.days[D.date] = saved; persistCache(); dropDraft(D.date);
   enqueue('saveDay', { date:D.date, rows, stay }, 'تقرير ' + dateShort(D.date));
@@ -1911,7 +1982,7 @@ function openMovement(w){
     markStale();
     if (S.tab === 'day' && S.day) {
       const ww = S.day.workers.find(x => x.id === w.id);
-      if (ww) { ww.movements.push(mov); const cw = C.days[S.date] && C.days[S.date].workers.find(x=>x.id===w.id); if (cw) cw.movements.push(mov); redrawCard(S.day.workers.indexOf(ww)); persistCache(); }
+      if (ww) { ww.movements.push(mov); const cw = C.days[S.date] && C.days[S.date].workers.find(x=>x.id===w.id); if (cw) cw.movements.push(mov); if ($('.wcard')) redrawCard(S.day.workers.indexOf(ww)); persistCache(); }
     }
     if (S.tab === 'month') { const M = C.months[S.month]; if (M) drawMonth(M); }
   };
