@@ -1586,12 +1586,14 @@ async function renderDay(){
   if (!S.date) S.date = S.boot.nextDay;
   dayHead();
   const date = S.date;
+  const done = bootDone(date);
+  if (done && C.days[date] && !isDone(C.days[date])) delete C.days[date];   // نسخة قديمة من قبل الحفظ
   const cached = C.days[date];
-  if (isDone(cached)) dropDraft(date);
+  if (done || isDone(cached)) dropDraft(date);
   const draft = getDraft(date);
   if (draft) { S.day = clone(draft); S.dirty = true; drawDay(); }
   else if (cached) { S.day = clone(cached); S.dirty = false; drawDay(); }
-  else if (date === S.boot.nextDay || localAccess(date).ok) { S.day = buildLocalDay(date); S.dirty = false; drawDay(); }
+  else if (!done && (date === S.boot.nextDay || localAccess(date).ok)) { S.day = buildLocalDay(date); S.dirty = false; drawDay(); }
   else $('#main').innerHTML = skeleton();
   if (Q.items.length) return;      // سيُحدَّث بعد انتهاء الطابور
   const r = await api('dayBundle', { date }, null, !!(cached || S.day));
@@ -1832,6 +1834,11 @@ function openPieces(i){
 /* المسودة: ما يُكتب في تقرير اليوم يُحفظ في الهاتف مع كل لمسة حتى يُضغط "حفظ" */
 const drafts = () => LS.get('wa_drafts', {});
 const isDone = d => !!d && (d.dayStatus === 'محفوظ' || d.dayStatus === 'مغلقة');
+/** حسب الخادم: يوم مضى أو اليوم، ليس عطلة، وليس في قائمة الأيام بلا تقرير ⇒ محفوظ أو مغلق */
+function bootDone(date){
+  const b = S.boot; if (!b || !date) return false;
+  return date >= b.settings.startDate && date <= b.today && !isOff(date) && !b.pendingDays.includes(date);
+}
 /** تعديل جارٍ على يوم محفوظ ولم يُحفظ */
 const editingDone = () => S.tab === 'day' && S.day && isDone(S.day) && S.unlock === S.day.date && S.dirty;
 function saveDraft(){
@@ -1840,7 +1847,7 @@ function saveDraft(){
 }
 function purgeDoneDrafts(){
   const d = drafts(); let ch = false;
-  for (const k in d) if (isDone(C.days[k])) { delete d[k]; ch = true; }
+  for (const k in d) if (isDone(C.days[k]) || bootDone(k)) { delete d[k]; ch = true; }
   if (ch) LS.set('wa_drafts', d);
 }
 function dropDraft(date){ const d = drafts(); if (d[date]) { delete d[date]; LS.set('wa_drafts', d); } }
